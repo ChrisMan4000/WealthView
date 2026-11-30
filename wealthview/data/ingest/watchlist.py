@@ -101,7 +101,7 @@ def prices() -> dict[str, Any]:
                 meta, _, _ = quotes.ychart(it["sym"])
                 cur, p, prev = meta.get("currency") or "EUR", meta.get("regularMarketPrice"), meta.get("chartPreviousClose") or meta.get("previousClose")
                 if p is not None:
-                    row.update(cur=cur, price_eur=quotes.to_eur(float(p), cur), t=meta.get("regularMarketTime"),
+                    row.update(cur=cur, price=float(p), price_eur=quotes.to_eur(float(p), cur), t=meta.get("regularMarketTime"),
                                chg_pct=(float(p) / float(prev) - 1) * 100 if prev else None)
             except quotes.MARKET_ERRORS as exc:
                 safenet.swallowed("watchlist.prices", exc, routine=True)

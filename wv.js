@@ -265,7 +265,7 @@
   const WL_GREY = '#b4c4cd';          /* v1.27: watched shares are not owned - their name is light grey, not white */
   function watchRows() {
     const w = S.watch || []; if (!w.length || S.mode !== 'real') return '';
-    return `<div class="tr" style="grid-template-columns:${WL_COLS};margin-top:.75rem;padding-top:.5rem;border-top:1px solid rgba(60,190,235,.18)"><span></span><span class="xs dim" style="letter-spacing:.14em">WATCHING · NOT OWNED</span></div>` + w.map(p => `<div class="tr" style="grid-template-columns:${WL_COLS};cursor:pointer" data-wl="${esc(p.sym)}" title="Watched, not owned - click for the chart, meta-score and news"><span class="dim xs">◎</span><span class="nm">${logoFor(p.name)}<span class="t" style="color:${WL_GREY}">${esc(p.name)}<small>${p.price_eur == null ? '<span class="dim">no quote</span>' : '<span class="pos">●</span> ' + esc(p.sym)} · watch</small></span></span><span class="r">${p.price_eur == null ? '–' : nf2.format(p.price_eur) + ' €'}</span><span></span><span class="r ${cl(p.chg_pct)}" title="change today">${pct(p.chg_pct)}</span>${RT.cell('w:' + p.sym)}</div>`).join('');
+    return `<div class="tr" style="grid-template-columns:${WL_COLS};margin-top:.75rem;padding-top:.5rem;border-top:1px solid rgba(60,190,235,.18)"><span></span><span class="xs dim" style="letter-spacing:.14em">WATCHING · NOT OWNED</span></div>` + w.map(p => `<div class="tr" style="grid-template-columns:${WL_COLS};cursor:pointer" data-wl="${esc(p.sym)}" title="Watched, not owned - click for the chart, meta-score and news"><span class="dim xs">◎</span><span class="nm">${logoFor(p.name)}<span class="t" style="color:${WL_GREY}">${esc(p.name)}<small>${p.price_eur == null ? '<span class="dim">no quote</span>' : '<span class="pos">●</span> ' + esc(p.sym)} · watch</small></span></span><span class="r">${wlPx(p)}</span><span></span><span class="r ${cl(p.chg_pct)}" title="change today">${pct(p.chg_pct)}</span>${RT.cell('w:' + p.sym)}</div>`).join('');
   }
   function paintWatch() { const el = $('#wlRows'); if (el) { el.innerHTML = watchRows(); glowPass(); wlBind(); } }
   /* clicks, ratings and logos of the watched rows - called after every paint, because the rows are replaced in place */
@@ -516,7 +516,8 @@
       <div class="xs dim" style="letter-spacing:.14em;margin-bottom:.3rem">ALL HOLDINGS BY FAIR VALUE · MOIC</div><div class="tbl" style="flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;column-gap:1rem;align-content:start;margin-bottom:.5rem">${top8}</div>
       <div style="display:flex;justify-content:space-between;align-items:center"><span class="xs dim">${w.companies.length} portfolio companies · top ${Math.round(w.companies.slice().sort((a, b) => b.fair_value - a.fair_value).slice(0, 3).reduce((s, c) => s + c.fair_value, 0) / f.fair_value_portfolio * 100)} % of fair value in 3 names</span><button id="wfOpen">Open portfolio (${w.companies.length}) ▸</button></div>`, { cls: 'click', style: 'flex:3.4', heat: heatWF });
   }
-  function wfRaw(d) { const f = d.examplefund.fund, p = d.examplefund.personal; return { axis: ['2025-12', '2026-03', '2026-06'], kind: 'stock', series: [{ n: 'Your NAV (est. Dec = n/a)', c: '#ff9a3d', v: [null, p.nav_prev_quarter || null, p.nav], type: 'bar', fixed: true }] }; }
+  function wfAxis(w) { const y = w.report_year, q = w.report_q, k = i => { const t = y * 4 + (q - 1) - i, yy = Math.floor(t / 4), qq = t % 4 + 1; return yy + '-' + String(qq * 3).padStart(2, '0'); }; return [k(2), k(1), k(0)]; }
+  function wfRaw(d) { const f = d.examplefund.fund, p = d.examplefund.personal; return { axis: wfAxis(d.examplefund), kind: 'stock', series: [{ n: 'Your NAV (est. first quarter = n/a)', c: '#ff9a3d', v: [null, p.nav_prev_quarter || null, p.nav], type: 'bar', fixed: true }] }; }
   /* one-line notice when the purchase prices could not be loaded (key without transaction permission, error, ...) */
   function cbNote(cb) {
     const st = cb.trades_status, why = { no_permission: 'The API key may not read transactions (wallet:transactions:read), so purchase prices are unknown.', error: 'Coinbase did not return the trade history.', none: 'No trade history was loaded yet (refresh the data).' }[st];
@@ -809,6 +810,21 @@
   }
   /* quantities: whole units for securities, up to 6 decimals for coins */
   const qf = (p, v) => p.isCoin ? (v < 1 ? v.toFixed(6).replace('.', ',') : v < 100 ? v.toFixed(4).replace('.', ',') : nf2.format(v)) : nf0.format(Math.round(v));
+  /* v1.34: a watched share shows its own trading currency (e.g. 91,88 $); the euro value follows in brackets */
+  const wlPx = p => { if (p.price_eur == null) return '–'; const sy = { USD: '$', GBP: '£', CHF: 'CHF', JPY: '¥' }[p.cur]; return p.price != null && p.cur && p.cur !== 'EUR' ? nf2.format(p.price) + ' ' + (sy || p.cur) + ' <small class="dim">≈ ' + nf2.format(p.price_eur) + ' €</small>' : nf2.format(p.price_eur) + ' €'; };
+  /* v1.34: fund / ETF pop-up: pie of the names inside the fund (static data in fund_holdings.js) */
+  const FCOL = ['#19d3ff', '#5fe3a0', '#ffb454', '#ff6b6b', '#b18cff', '#f5e663', '#4ad0c0', '#ff8fc8', '#7aa2ff', '#a3e635', '#8892a0'];
+  function fundCard(p) {
+    if (p.isCoin || !['Fund', 'ETF', 'Tracker'].includes(p.cls)) return '';
+    const H = (window.FUND_HOLD || {})[p.wkn];
+    if (!H) return '<div class="card" id="ppHold"><h4>What is inside this fund</h4><div class="ld">No holdings list available for this fund.</div></div>';
+    const it = H.items.map(x => ({ n: x[0], w: x[1] })), sum = it.reduce((a, x) => a + x.w, 0);
+    if (H.kind !== 'sector' && sum < 99.95) it.push({ n: 'Other', w: 100 - sum });
+    const R = 40, C = 2 * Math.PI * R; let cum = 0;
+    const arcs = it.map((x, i) => { const L = x.w / 100 * C, o = `<circle r="${R}" cx="60" cy="60" fill="none" stroke="${x.n === 'Other' ? '#5a6672' : FCOL[i % 10]}" stroke-width="22" stroke-dasharray="${L.toFixed(2)} ${(C - L).toFixed(2)}" stroke-dashoffset="${(-cum).toFixed(2)}"><title>${esc(x.n)}: ${x.w.toFixed(2).replace('.', ',')} %</title></circle>`; cum += L; return o; }).join('');
+    const leg = it.map((x, i) => `<div style="display:flex;gap:.5rem;align-items:center;white-space:nowrap"><i style="width:.7rem;height:.7rem;flex:none;background:${x.n === 'Other' ? '#5a6672' : FCOL[i % 10]}"></i><span style="flex:1;overflow:hidden;text-overflow:ellipsis">${esc(x.n)}</span><b>${x.w.toFixed(1).replace('.', ',')} %</b></div>`).join('');
+    return `<div class="card" id="ppHold"><h4>${H.kind === 'sector' ? 'What is inside this fund · by sector' : 'What is inside this fund · top holdings'}</h4><div style="display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap"><svg viewBox="0 0 120 120" style="width:11rem;height:11rem;flex:none;transform:rotate(-90deg)">${arcs}</svg><div class="xs" style="flex:1;min-width:14rem;display:grid;gap:.25rem">${leg}</div></div><div class="xs dim" style="margin-top:.4rem">Source: ${esc(H.asOf)}. Weights change; static copy.</div></div>`;
+  }
   function openPos(w, coin) {
     const d = S.D, p = coin || d.depot.positions.find(x => x.wkn === w); if (!p) return;
     modalShell(coin ? 'Crypto position' : 'Position', coin ? badge(coin.status === 'ok' ? 'live' : 'static', 'Coinbase') : p.live ? badge('live', 'Live ' + (p.sym || '')) : badge(d.mode === 'demo' ? 'demo' : 'static', d.mode === 'demo' ? 'Demo' : 'Static · export price'));
@@ -824,7 +840,7 @@
       <div class="stats"><div>Quantity<b>${qf(p, p.qty || 0)}</b></div><div>Price now<b>${nf2.format(now)} €</b></div><div>Value<b>${A(p.value)}</b></div><div>Cost basis<b>${A(p.cost)}</b></div><div>P/L<b class="${cl(p.gain)}">${A(p.gain)} (${pct(p.gain_pct)})</b></div><div>Weight<b>${(p.weight || 0).toFixed(1).replace('.', ',')} %</b></div></div>
       <div class="top2"><div><div class="stats" style="margin-bottom:.4rem"><div>Chart</div><div class="leg" id="ppLeg" style="margin-top:.2rem"><span style="cursor:default"><i style="background:#19d3ff"></i>price (EUR)</span><span style="cursor:default"><i style="background:#5fe3a0"></i>▲ your buys</span><span style="cursor:default"><i style="background:#ff6b6b"></i>▼ your sells</span><span style="cursor:default"><i style="background:#ff9a3d"></i>Ø cost</span></div><div id="ppRange" style="display:flex;gap:.3rem;margin-left:auto"></div></div><div class="chartbox" id="ppChart"></div></div>
       <div class="side"><div class="card" id="ppScore"><h4>Meta-score · buy / sell</h4><div class="ld"><span class="spinner"></span>researching online …</div></div><div class="card news" id="ppNews"><h4>Latest company news</h4><div class="ld"><span class="spinner"></span>looking up headlines …</div></div></div></div>
-      <div class="card" id="ppCalc"></div></div>`;
+      <div class="card" id="ppCalc"></div>${fundCard(p)}</div>`;
     frameAll($('#modal'));
     const draw = () => { const tr = tradesAdj(p, d, st.splits), lc = lotCalc(p, tr), pts = st.pts || monthly(); const avg = p.qty && p.cost != null ? p.cost / p.qty : null;
       const mo = pts.length ? (Date.now() - pts[0][0]) / 2629800000 : 0, av = (startMs ? ['SINCE'] : []).concat(rangesFor(mo)), rb = $('#ppRange'); if (!av.includes(st.range)) st.range = 'MAX';
@@ -850,7 +866,7 @@
     modalShell('Watched share', w.price_eur == null ? badge('static', 'No quote') : badge('live', 'Live ' + w.sym));
     const st = { pts: null, range: '5Y' };
     $('#mbody').innerHTML = `<div class="pp ppos"><div class="hdr">${logoFor(w.name)}<div><h2>${esc(w.name)}</h2><small>${esc(w.sym)} · watched · not owned</small></div></div>
-      <div class="stats"><div>Price now<b>${w.price_eur == null ? '–' : nf2.format(w.price_eur) + ' €'}</b></div><div>Change today<b class="${cl(w.chg_pct)}">${pct(w.chg_pct)}</b></div><div>Currency<b>${esc(w.cur || '–')}</b></div><div>Last trade<b>${w.t ? esc(ago(w.t)) : '–'}</b></div></div>
+      <div class="stats"><div>Price now<b>${wlPx(w)}</b></div><div>Change today<b class="${cl(w.chg_pct)}">${pct(w.chg_pct)}</b></div><div>Currency<b>${esc(w.cur || '–')}</b></div><div>Last trade<b>${w.t ? esc(ago(w.t)) : '–'}</b></div></div>
       <div class="top2"><div><div class="stats" style="margin-bottom:.4rem"><div>Chart</div><div class="leg" id="ppLeg" style="margin-top:.2rem"><span style="cursor:default"><i style="background:#19d3ff"></i>price (EUR)</span></div><div id="ppRange" style="display:flex;gap:.3rem;margin-left:auto"></div></div><div class="chartbox" id="ppChart"></div></div>
       <div class="side"><div class="card" id="ppScore"><h4>Meta-score · buy / sell</h4><div class="ld"><span class="spinner"></span>researching online …</div></div><div class="card news" id="ppNews"><h4>Latest company news</h4><div class="ld"><span class="spinner"></span>looking up headlines …</div></div></div></div></div>`;
     frameAll($('#modal'));

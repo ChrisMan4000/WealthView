@@ -2,6 +2,10 @@
 
 The version number lives in one file, `version.js`, and is shown in the dashboard header, browser tab, intro, lock window and installer.
 
+## v1.34 (2026-11-30)
+- **Fund pie chart:** the pop-up of a fund, ETF or tracker can show a pie of the companies inside it (top holdings, the rest as Other). The data is your own list in `fund_holdings.js` (keyed by WKN); without it the pop-up says no list is available.
+- **Watched shares show their own currency:** a US share shows e.g. `91,88 $` with the euro value in small text, so it matches Yahoo or your broker.
+
 ## v1.33 (2026-11-28)
 - **Insurance box:** lists your active insurances with company logo, timeline and cost per month, and warns two weeks before one ends (top-bar chip, a Smart-suggestions tip and an orange row). Click an insurance for a summary and a table of what is included and what is excluded.
 - **Reads your insurance folder:** each sub-folder is one contract (PDFs, read only). "Refresh data" reads only new or edited files; the results are stored in the database (`insurances`, `insurance_files`).
