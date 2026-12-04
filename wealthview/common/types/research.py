@@ -105,3 +105,4 @@ class ResearchResult(TypedDict, total=False):
     analyst: Analyst | None
     news: list[NewsItem]
     score: MetaScore | None
+    fund: FundProfile | None     # v1.37: funds / ETFs only - cost, sectors and top holdings (live Yahoo)
