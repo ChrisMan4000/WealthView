@@ -2,6 +2,10 @@
 
 The version number lives in one file, `version.js`, and is shown in the dashboard header, browser tab, intro, lock window and installer.
 
+## v1.37 (2026-12-04)
+- **"What is inside this fund" now also for a share you only watch.** The pop-up of a watched fund or ETF shows the same pie as an owned position: the top holdings with their weights, or the sector split when the fund publishes no company list. A normal share shows no such card.
+- **The names come live.** For a watched fund the holdings are read from the fund look-through of the research step, together with the ongoing cost (TER) when it is published, so nothing has to be kept in a list by hand. The pie of an owned position still uses your own `fund_holdings.js`.
+
 ## v1.36 (2026-12-03)
 - **The installer keeps your install folder.** Setup remembers where WealthView is installed and offers that folder again on a re-install, so a re-install can no longer create a second, empty copy in `%LOCALAPPDATA%` while your real install and all its data sit somewhere else. The remembered folder survives an uninstall.
 - **No silent downgrade.** Before copying any file, setup reads the version already installed in the target folder. If that one is newer it names both versions and asks first, defaulting to No.

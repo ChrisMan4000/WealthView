@@ -394,6 +394,8 @@ def research(sym: str, name: str, wkn: str = "") -> ResearchResult:
     nm = re.sub(r"\(.*?\)", "", out.get("long_name") or name or "").strip() or (name or "")
     out["news"] = news(found or "", nm)
     out["score"] = meta_score(out["metrics"], out["analyst"], out["news"])
+    # v1.37: a fund / ETF also gets its look-through (top holdings, sector split) so the pop-up can show what is inside it
+    out["fund"] = fund_profile(found) if found and str(meta.get("instrumentType") or "").upper() in ("ETF", "MUTUALFUND") else None
     _CACHE.put(key, out)
     return out
 
