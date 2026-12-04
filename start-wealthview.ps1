@@ -18,6 +18,20 @@ if (-not (Up)) {
   $py = $null
   $rec = "$d\setup-engine\python-path.txt"
   if (Test-Path $rec) { try { $p0 = (Get-Content $rec -TotalCount 1).Trim(); $pw = Join-Path (Split-Path $p0) 'pythonw.exe'; if (Test-Path $pw) { $py = $pw } elseif (Test-Path $p0) { $py = $p0 } } catch {} }
+  # v1.35: ask the py launcher next. PATH can start with a Python bundled inside another program (Inkscape, ...) that has no root certificates,
+  # which makes every HTTPS call (live prices, logos) fail with CERTIFICATE_VERIFY_FAILED.
+  if (-not $py) {
+    $pyl = (Get-Command py.exe -ErrorAction SilentlyContinue).Source
+    if ($pyl) {
+      try {
+        $cand = (& $pyl -3 -c "import sys;print(sys.executable)" 2>$null | Select-Object -First 1)
+        if ($cand -and (Test-Path -LiteralPath $cand)) {
+          $pw2 = Join-Path (Split-Path $cand) 'pythonw.exe'
+          if (Test-Path $pw2) { $py = $pw2 } else { $py = $cand }
+        }
+      } catch {}
+    }
+  }
   if (-not $py) { $py = (Get-Command pythonw.exe -ErrorAction SilentlyContinue).Source }
   if (-not $py) { $py = (Get-Command python.exe -ErrorAction SilentlyContinue).Source }
   if ($py) { Start-Process $py -ArgumentList "`"$d\server.py`"" -WorkingDirectory $d -WindowStyle Hidden }

@@ -2,6 +2,14 @@
 
 The version number lives in one file, `version.js`, and is shown in the dashboard header, browser tab, intro, lock window and installer.
 
+## v1.36 (2026-12-03)
+- **The installer keeps your install folder.** Setup remembers where WealthView is installed and offers that folder again on a re-install, so a re-install can no longer create a second, empty copy in `%LOCALAPPDATA%` while your real install and all its data sit somewhere else. The remembered folder survives an uninstall.
+- **No silent downgrade.** Before copying any file, setup reads the version already installed in the target folder. If that one is newer it names both versions and asks first, defaulting to No.
+
+## v1.35 (2026-12-03)
+- **Picks a Python that can actually reach the internet.** Setup now checks whether a Python's root-certificate store works and prefers one that does, and `start-wealthview.ps1` asks the `py` launcher before falling back to whatever `python.exe` is first on PATH. A Python bundled inside another program, with no certificates, made every HTTPS call fail: live prices, logos, research.
+- **Logo lookups have a clock.** The online logo lookups of one refresh now stop after 90 seconds as well as after 60 names, so a slow or blocked network cannot stretch a refresh to a quarter of an hour. The remaining logos follow on later refreshes.
+
 ## v1.34 (2026-11-30)
 - **Fund pie chart:** the pop-up of a fund, ETF or tracker can show a pie of the companies inside it (top holdings, the rest as Other). The data is your own list in `fund_holdings.js` (keyed by WKN); without it the pop-up says no list is available.
 - **Watched shares show their own currency:** a US share shows e.g. `91,88 $` with the euro value in small text, so it matches Yahoo or your broker.
