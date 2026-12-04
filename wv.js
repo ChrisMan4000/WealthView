@@ -814,17 +814,33 @@
   const wlPx = p => { if (p.price_eur == null) return '–'; const sy = { USD: '$', GBP: '£', CHF: 'CHF', JPY: '¥' }[p.cur]; return p.price != null && p.cur && p.cur !== 'EUR' ? nf2.format(p.price) + ' ' + (sy || p.cur) + ' <small class="dim">≈ ' + nf2.format(p.price_eur) + ' €</small>' : nf2.format(p.price_eur) + ' €'; };
   /* v1.34: fund / ETF pop-up: pie of the names inside the fund (static data in fund_holdings.js) */
   const FCOL = ['#19d3ff', '#5fe3a0', '#ffb454', '#ff6b6b', '#b18cff', '#f5e663', '#4ad0c0', '#ff8fc8', '#7aa2ff', '#a3e635', '#8892a0'];
+  function holdCard(items, title, note, other) {
+    const it = items.slice(), sum = it.reduce((a, x) => a + x.w, 0);
+    if (other && sum < 99.95) it.push({ n: 'Other', w: 100 - sum });
+    const R = 40, C = 2 * Math.PI * R; let cum = 0;
+    const arcs = it.map((x, i) => { const L = x.w / 100 * C, o = `<circle r="${R}" cx="60" cy="60" fill="none" stroke="${x.n === 'Other' ? '#5a6672' : FCOL[i % 10]}" stroke-width="22" stroke-dasharray="${L.toFixed(2)} ${(C - L).toFixed(2)}" stroke-dashoffset="${(-cum).toFixed(2)}"><title>${esc(x.n)}: ${x.w.toFixed(2).replace('.', ',')} %</title></circle>`; cum += L; return o; }).join('');
+    const leg = it.map((x, i) => `<div style="display:flex;gap:.5rem;align-items:center;white-space:nowrap"><i style="width:.7rem;height:.7rem;flex:none;background:${x.n === 'Other' ? '#5a6672' : FCOL[i % 10]}"></i><span style="flex:1;overflow:hidden;text-overflow:ellipsis">${esc(x.n)}</span><b>${x.w.toFixed(1).replace('.', ',')} %</b></div>`).join('');
+    return `<div class="card" id="ppHold"><h4>${esc(title)}</h4><div style="display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap"><svg viewBox="0 0 120 120" style="width:11rem;height:11rem;flex:none;transform:rotate(-90deg)">${arcs}</svg><div class="xs" style="flex:1;min-width:14rem;display:grid;gap:.25rem">${leg}</div></div><div class="xs dim" style="margin-top:.4rem">${esc(note)}</div></div>`;
+  }
   function fundCard(p) {
     if (p.isCoin || !['Fund', 'ETF', 'Tracker'].includes(p.cls)) return '';
     const H = (window.FUND_HOLD || {})[p.wkn];
     if (!H) return '<div class="card" id="ppHold"><h4>What is inside this fund</h4><div class="ld">No holdings list available for this fund.</div></div>';
-    const it = H.items.map(x => ({ n: x[0], w: x[1] })), sum = it.reduce((a, x) => a + x.w, 0);
-    if (H.kind !== 'sector' && sum < 99.95) it.push({ n: 'Other', w: 100 - sum });
-    const R = 40, C = 2 * Math.PI * R; let cum = 0;
-    const arcs = it.map((x, i) => { const L = x.w / 100 * C, o = `<circle r="${R}" cx="60" cy="60" fill="none" stroke="${x.n === 'Other' ? '#5a6672' : FCOL[i % 10]}" stroke-width="22" stroke-dasharray="${L.toFixed(2)} ${(C - L).toFixed(2)}" stroke-dashoffset="${(-cum).toFixed(2)}"><title>${esc(x.n)}: ${x.w.toFixed(2).replace('.', ',')} %</title></circle>`; cum += L; return o; }).join('');
-    const leg = it.map((x, i) => `<div style="display:flex;gap:.5rem;align-items:center;white-space:nowrap"><i style="width:.7rem;height:.7rem;flex:none;background:${x.n === 'Other' ? '#5a6672' : FCOL[i % 10]}"></i><span style="flex:1;overflow:hidden;text-overflow:ellipsis">${esc(x.n)}</span><b>${x.w.toFixed(1).replace('.', ',')} %</b></div>`).join('');
-    return `<div class="card" id="ppHold"><h4>${H.kind === 'sector' ? 'What is inside this fund · by sector' : 'What is inside this fund · top holdings'}</h4><div style="display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap"><svg viewBox="0 0 120 120" style="width:11rem;height:11rem;flex:none;transform:rotate(-90deg)">${arcs}</svg><div class="xs" style="flex:1;min-width:14rem;display:grid;gap:.25rem">${leg}</div></div><div class="xs dim" style="margin-top:.4rem">Source: ${esc(H.asOf)}. Weights change; static copy.</div></div>`;
+    const sec = H.kind === 'sector';
+    return holdCard(H.items.map(x => ({ n: x[0], w: x[1] })), 'What is inside this fund · ' + (sec ? 'by sector' : 'top holdings'),
+      'Source: ' + H.asOf + '. Weights change; static copy.', !sec);
   }
+  /* v1.37: the same pie for a WATCHED fund / ETF - the names come live from the research answer (Yahoo look-through), not from a static table */
+  const SECNAME = s => (s || '').replace(/[_-]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  function watchHold(r) {
+    const wrap = $('#ppHoldWrap'); if (!wrap) return;
+    const f = r && r.ok && r.fund; if (!f) { wrap.innerHTML = ''; return; }
+    const th = (f.top_holdings || []).filter(x => x.weight != null).map(x => ({ n: x.name || x.symbol || '?', w: x.weight * 100 }));
+    if (th.length) { wrap.innerHTML = holdCard(th, 'What is inside this fund · top holdings', 'Source: Yahoo Finance look-through, top ' + th.length + ' of the fund. Weights change daily.' + (f.ter != null ? ' Ongoing cost ' + nf2.format(f.ter) + ' % p.a.' : ''), true); return; }
+    const sw = Object.entries(f.sector_weights || {}).filter(([k, v]) => k && v).map(([k, v]) => ({ n: SECNAME(k), w: v * 100 })).sort((a, b) => b.w - a.w);
+    wrap.innerHTML = sw.length ? holdCard(sw, 'What is inside this fund · by sector', 'Source: Yahoo Finance sector split; no company list for this fund.', false) : '';
+  }
+
   function openPos(w, coin) {
     const d = S.D, p = coin || d.depot.positions.find(x => x.wkn === w); if (!p) return;
     modalShell(coin ? 'Crypto position' : 'Position', coin ? badge(coin.status === 'ok' ? 'live' : 'static', 'Coinbase') : p.live ? badge('live', 'Live ' + (p.sym || '')) : badge(d.mode === 'demo' ? 'demo' : 'static', d.mode === 'demo' ? 'Demo' : 'Static · export price'));
@@ -868,7 +884,7 @@
     $('#mbody').innerHTML = `<div class="pp ppos"><div class="hdr">${logoFor(w.name)}<div><h2>${esc(w.name)}</h2><small>${esc(w.sym)} · watched · not owned</small></div></div>
       <div class="stats"><div>Price now<b>${wlPx(w)}</b></div><div>Change today<b class="${cl(w.chg_pct)}">${pct(w.chg_pct)}</b></div><div>Currency<b>${esc(w.cur || '–')}</b></div><div>Last trade<b>${w.t ? esc(ago(w.t)) : '–'}</b></div></div>
       <div class="top2"><div><div class="stats" style="margin-bottom:.4rem"><div>Chart</div><div class="leg" id="ppLeg" style="margin-top:.2rem"><span style="cursor:default"><i style="background:#19d3ff"></i>price (EUR)</span></div><div id="ppRange" style="display:flex;gap:.3rem;margin-left:auto"></div></div><div class="chartbox" id="ppChart"></div></div>
-      <div class="side"><div class="card" id="ppScore"><h4>Meta-score · buy / sell</h4><div class="ld"><span class="spinner"></span>researching online …</div></div><div class="card news" id="ppNews"><h4>Latest company news</h4><div class="ld"><span class="spinner"></span>looking up headlines …</div></div></div></div></div>`;
+      <div class="side"><div class="card" id="ppScore"><h4>Meta-score · buy / sell</h4><div class="ld"><span class="spinner"></span>researching online …</div></div><div class="card news" id="ppNews"><h4>Latest company news</h4><div class="ld"><span class="spinner"></span>looking up headlines …</div></div></div></div></div><div id="ppHoldWrap"></div></div>`;
     frameAll($('#modal'));
     const draw = () => {
       const el = $('#ppChart'); if (!el) return; const pts = st.pts || [];
@@ -884,6 +900,7 @@
       if (!$('#ppChart')) return;
       if (r.ok && r.prices && r.prices.length) st.pts = r.prices.map(q => [q[0] * 1000, q[1]]);
       draw(); scoreHTML(p, r, d); newsHTML(r);
+      watchHold(r);
     }).catch(e => {
       if (e.locked) { toDemo(); lockModal(); return; } if (!$('#ppScore')) return;
       $('#ppScore').innerHTML = '<h4>Meta-score · buy / sell</h4><div class="ld or">Could not reach the research source: ' + esc(e.message) + '</div>'; $('#ppNews').innerHTML = '<h4>Latest company news</h4><div class="ld or">Not available right now.</div>';
