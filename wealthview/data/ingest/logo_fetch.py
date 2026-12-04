@@ -9,12 +9,13 @@ or the name carries a legal-form / business word; it has no special characters, 
 it is not person-shaped (stricter than logos_online.is_individual: 2-4 title-case / ALL-CAPS words, titles, particles such as van/von); and it has
 no generic booking word (Lastschrift, Miete, ...).  So single-word brands booked under a non-commercial category (Family, Cash, Fees & Taxes,
 Sonstiges...) are not looked up.  Position names only need to be non-empty without special characters or booking words.
-Setting logo_lookup=false turns every online lookup off.  At most MAX_LOOKUPS_PER_REFRESH names per refresh; the rest follows on later refreshes
+Setting logo_lookup=false turns every online lookup off.  At most MAX_LOOKUPS_PER_REFRESH names and LOOKUP_BUDGET_S seconds per refresh
+(v1.35: without the clock a blocked or certificate-less network turned this stage into a 15-minute wait); the rest follows on later refreshes
 (find remembers hits and misses).  find and safenet write the network log, so nothing is logged here.
 """
 from __future__ import annotations
 from typing import Any
-import base64, json, re
+import base64, json, re, time
 from pathlib import Path
 from . import logos_online
 from ...common import paths, safenet
@@ -27,6 +28,7 @@ CRYPTO_ICONS_REPO = "https://raw.githubusercontent.com/spothq/cryptocurrency-ico
 
 
 MAX_LOOKUPS_PER_REFRESH = 60       # online name lookups per refresh: a huge first history stays bounded, the rest follows next time
+LOOKUP_BUDGET_S = 90               # v1.35: wall clock for those lookups; a slow or blocked network must not hold up the whole refresh
 MAX_NAME_WORDS = 4
 MAX_NAME_LEN = 40
 COMMERCIAL_CATS = frozenset({"Housing & Utilities", "Home & Renovation", "Travel", "Insurance", "Groceries", "Dining & Delivery", "Transport", "Health",
@@ -111,12 +113,13 @@ def _position_name_ok(name: str) -> bool:
 def _lookup_online(out: dict[str, str], todo: list[tuple[str, str, str]], finder: Any, cap: int) -> None:
     """finder(name, cat) for up to `cap` names that need the network -> out[key] = logo data URL.  A failing finder never breaks the build."""
     used = 0
+    deadline = time.monotonic() + LOOKUP_BUDGET_S
     for key, name, cat in todo:
         if key in out or logos_online.is_individual(name, cat):
             continue
         try:
             if not logos_online.remembered(name):
-                if used >= cap:
+                if used >= cap or time.monotonic() >= deadline:      # v1.35: budget spent - the rest follows on the next refresh
                     continue
                 used += 1
             r = finder(name, cat, None)
