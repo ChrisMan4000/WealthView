@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -20,7 +21,14 @@ def write_atomic(path: Path | str, data: str | bytes, encoding: str = "utf-8") -
             tmp.write_bytes(data)
         else:
             tmp.write_text(data, encoding)
-        os.replace(tmp, path)
+        for i in range(20):
+            try:
+                os.replace(tmp, path)
+                break
+            except PermissionError:       # Windows: another thread or a scanner holds the target for a moment
+                if i == 19:
+                    raise
+                time.sleep(0.01 * (i + 1))
     except BaseException:
         tmp.unlink(missing_ok=True)       # never leave a half-written temp file behind
         raise
