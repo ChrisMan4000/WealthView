@@ -30,6 +30,8 @@ class OwnAccounts:
         if r["kind"] != "giro":
             return False
         t = (r["typ"] + " " + r["purpose"] + " " + r["counterparty"]).lower()
+        if ("mastercard abrechnung" in t or "visa abrechnung" in t) and r["amount"] < 0:      # the bank pays off the card: the card rows already count
+            return True
         return r["cp_iban"] in self.card_ibans or "kreditkarte" in t
 
     def is_external(self, r: BookingRow) -> bool:
@@ -44,7 +46,7 @@ class OwnAccounts:
         rc = r["cat"].lower()
         if rc.startswith("kreditkartenabrechnung") or (r["kind"] == "card" and r["amount"] > 0):
             return "skip"
-        if rc.startswith("wertpapiere") or invest_rx().search(r["counterparty"] + " " + r["purpose"][:80]):
+        if rc.startswith("wertpapiere") or r["purpose"].lower().startswith("wertpapierabrechnung") or invest_rx().search(r["counterparty"] + " " + r["purpose"][:80]):
             return "invest"
         return "flow"
 
