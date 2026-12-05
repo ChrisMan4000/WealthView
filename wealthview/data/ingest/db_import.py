@@ -8,6 +8,7 @@ import datetime as dt
 from pathlib import Path
 
 from ...common import parsing, safenet
+from . import sniff
 from ...common.paths import norm_path as _norm
 from ...common.types.accounts import SourceRow
 from ...common.types.status import ImportedFile, SyncReport
@@ -132,6 +133,21 @@ def _paypal_key(r: dict[str, Any], code: str) -> str:
                                   r.get("Status") or ""]).encode("utf-8"), usedforsecurity=False).hexdigest()
 
 
+def _drop_covered_paypal(conn: sqlite3.Connection, fid: int) -> int:
+    """remove rows of this file that another file already holds (same day, time, amount, currency): two kinds of PayPal
+    export word type and status differently. One existing row covers one new row, so real repeats inside a file stay."""
+    used: set[int] = set()
+    gone = 0
+    for rid, d, t, g, cur in conn.execute("SELECT id,date,time,gross,currency FROM paypal_tx WHERE file_id=?", (fid,)).fetchall():
+        hit = next((r[0] for r in conn.execute("SELECT id FROM paypal_tx WHERE file_id IS NOT ? AND date=? AND time=? AND gross=? AND currency=?",
+                                               (fid, d, t, g, cur)) if r[0] not in used), None)
+        if hit is not None:
+            used.add(hit)
+            conn.execute("DELETE FROM paypal_tx WHERE id=?", (rid,))
+            gone += 1
+    return gone
+
+
 def import_paypal_file(conn: sqlite3.Connection, path: str | Path, fid: int | None, source: SourceRow | None = None) -> tuple[int, int]:
     try:
         rd = plugins.REGISTRY["paypal"].parse(str(path))
@@ -159,6 +175,8 @@ def import_paypal_file(conn: sqlite3.Connection, path: str | Path, fid: int | No
                       code, r.get("Artikelbezeichnung") or r.get("Betreff"), fid))
     if source is not None and n:
         conn.execute("UPDATE paypal_tx SET account_id=? WHERE account_id IS NULL", (db_accounts.account_for(conn, source["id"], "paypal", source["name"], "bank"),))
+    if fid is not None:
+        new -= _drop_covered_paypal(conn, fid)
     _finish_file(conn, fid, n, new, min(dates) if dates else None, max(dates) if dates else None)
     return n, new
 
@@ -205,6 +223,11 @@ def _source_files(src: SourceRow) -> list[tuple[str, Path]]:
     for d in folders:
         for p in _plain_files(d):
             n = p.name.lower()
+            if reader in ("gls", "paypal"):       # by content first, so any file name (and Excel) works; the old names stay valid
+                kind, use = sniff.as_export(p)
+                if (reader == "gls" and kind in ("gls", "depot")) or (reader == "paypal" and kind == "paypal"):
+                    out.append((kind, use))
+                    continue
             if not n.endswith(".csv") and not (reader == "auto" and n.endswith(".txt")):
                 continue
             if reader == "gls" and "umsaetze_" in n:
@@ -218,6 +241,7 @@ def _source_files(src: SourceRow) -> list[tuple[str, Path]]:
             elif reader == "auto":
                 out.append(("auto", p))
     if reader == "gls" and opts.get("include_parent") is True:
+        # the folder above is NOT the chosen one: classic export names only, so own spreadsheets there are never imported
         out += [("gls", p) for p in _plain_files(root.parent) if p.name.lower().endswith(".csv") and "umsaetze_" in p.name.lower()]
     return out
 

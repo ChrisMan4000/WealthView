@@ -15,6 +15,7 @@ import datetime as dt
 from collections import defaultdict
 from pathlib import Path
 from ...common import fileio
+from . import sniff
 from ...common import paths
 from ...common import netlog
 from ...common import safenet
@@ -59,13 +60,24 @@ def _read_gls_files(files: list[Path]) -> dict[str, Any]:
     return dict(rows=rows, bad=bad)
 
 
+def _exports(d: Path, kind: str, pattern: str) -> list[Path]:
+    """exports of one kind in a folder: recognised by content (any name, .csv or .xlsx), plus the classic file names"""
+    found = set(d.glob(pattern))
+    for p in (d.iterdir() if d.is_dir() else []):
+        if p.is_file() and p not in found:
+            k, use = sniff.as_export(p)
+            if k == kind:
+                found.add(use)
+    return list(found)
+
+
 def load_gls(ctx: RunContext) -> tuple[list[BookingRow], list[Path]]:
     gls_dir = setting("gls_dir")
     if not gls_dir:
         ctx.set_status("gls_files", "off", "gls_dir not set in config.json")
         return [], []
     d = Path(gls_dir)
-    files = sorted(d.glob("*Umsaetze_*.csv"), key=lambda p: (file_name_date(p), p.name), reverse=True)
+    files = sorted(_exports(d, "gls", "*Umsaetze_*.csv"), key=lambda p: (file_name_date(p), p.name), reverse=True)
     raw = cached_parse(ctx, GLS_CACHE_NAME, files, _read_gls_files)
     rows = cast("list[BookingRow]", [dict(r, date=dt.date.fromisoformat(r["date"])) for r in raw["rows"]])
     bad: list[str] = raw["bad"]
@@ -133,7 +145,7 @@ def load_depot(ctx: RunContext) -> Depot | None:
         ctx.set_status("depot", "off", "gls_dir not set in config.json")
         return None
     d = Path(gls_dir)
-    files = sorted(d.glob("Depotbestand_*.csv"), key=depot_file_date, reverse=True)
+    files = sorted(_exports(d, "depot", "Depotbestand_*.csv"), key=depot_file_date, reverse=True)
     if not files:
         ctx.set_status("depot", "off", "no Depotbestand file found")
         return None
@@ -298,7 +310,11 @@ def _scan_wf_reports(pdfs: list[Path]) -> list[Any] | None:
     for p in pdfs:
         m = re.search(r"Q([1-4])\s*(20\d\d)", p.name)
         if m and ("Presentation" in p.name or "Reporting" in p.name):
-            key = [int(m.group(2)), int(m.group(1))]
+            found: tuple[int, int] | None = (int(m.group(2)), int(m.group(1)))
+        else:
+            found = sniff.report_quarter(p)
+        if found:
+            key = [found[0], found[1]]
             if latest is None or key > latest[0]:
                 latest = [key, p.name]
     return latest
@@ -329,7 +345,7 @@ def load_examplefund(ctx: RunContext) -> ExampleFund | None:
     if wf_dir:
         d = Path(wf_dir) / "Fund I Reporting"
         try:
-            raw_latest = cached_parse(ctx, "examplefund_reports", sorted(d.glob("*.pdf")), _scan_wf_reports)
+            raw_latest = cached_parse(ctx, "examplefund_reports", sorted(d.rglob("*.pdf")), _scan_wf_reports)
             latest = ((raw_latest[0][0], raw_latest[0][1]), raw_latest[1]) if raw_latest else None
         except (OSError, ValueError, IndexError, TypeError) as exc:
             safenet.swallowed("loaders.load_examplefund", exc)

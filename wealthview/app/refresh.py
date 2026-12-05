@@ -28,6 +28,7 @@ from ..data.ingest import db_queries, db_schema, exchanges, loaders
 from ..data.ingest import sources as reminder_sources
 from ..data.ingest.logo_fetch import fetch_logos
 from ..data.ingest.paypal import load_paypal_preferring_db, paypal_best_from_db
+from ..data.ingest import db_queries
 from ..data.ingest import quotes
 from ..data.ingest.quotes import live_prices
 from ..analysis import insights, quick, unusual
@@ -279,6 +280,9 @@ def stage_assemble(r: Run) -> None:
         sources=r.sources, alerts=r.ctx.alerts, reminder=cfg.get("reminder"), reminders=build_reminders(r.ctx, r.conn, r.examplefund, r.module("examplefund")),
         apartment_sources=(cfg.get("apartment") or {}).get("sources", []),
     )
+    if r.conn and r.data.get("gls"):      # recent bookings: giro, credit card and PayPal together, newest first
+        merged = db_queries.merge_paypal(list(r.data["gls"].get("recent") or []), r.rows, db_queries.paypal_recent(r.conn), lambda d: d.isoformat())
+        r.data["gls"] = {**r.data["gls"], "recent": merged}
     if r.assets:
         r.data["assets"] = r.assets      # only when something was typed in or found: an install without typed assets keeps its data.json as it was
     if r.insurance is not None:
@@ -328,7 +332,7 @@ STAGES: list[Stage] = [
     Stage("database coverage", stage_coverage, ("conn",), ("cov",)),
     Stage("dashboard alerts", stage_alerts, ("sync_rep", "rows", "depot", "gls", "flows", "giro", "cov", "flow_kpis"), ("alerts",)),
     Stage("source status lines", stage_sources, ("depot",), ("sources",)),
-    Stage("assemble data.json", stage_assemble, ("totals", "nw", "loan_series", "gross", "net", "gls", "flows", "balances", "depot", "crypto",
+    Stage("assemble data.json", stage_assemble, ("rows", "totals", "nw", "loan_series", "gross", "net", "gls", "flows", "balances", "depot", "crypto",
                                                  "examplefund", "assets", "insurance", "paypal", "apartment", "loan", "income", "sources", "alerts", "runway", "logos", "conn"), ("data",)),
     Stage("totals, analytics, insights", stage_finish, ("conn", "sync_rep", "rows", "flows", "cov", "data", "depot"), ("finished", "sources")),
     Stage("write data.json", stage_write, ("data", "flows", "finished", "trades_saved", "conn"), ("written",)),
