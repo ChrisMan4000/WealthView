@@ -8,6 +8,7 @@ The version number lives in one file, `version.js`, and is shown in the dashboar
 - **Cleaner spending.** Paying off the credit card is no longer counted as spending, and buying securities counts as investing.
 - **Policy files in the insurance pop-up.** The PDFs of a policy open from there (after unlocking).
 - **Fewer false data gaps.** A booking that arrives from both the bank connection and a download with a slightly different date is kept once.
+- **File saving on Windows.** If Windows holds a file for a moment, saving now tries again instead of failing.
 
 ## v1.37 (2026-12-04)
 - **"What is inside this fund" now also for a share you only watch.** The pop-up of a watched fund or ETF shows the same pie as an owned position: the top holdings with their weights, or the sector split when the fund publishes no company list. A normal share shows no such card.
