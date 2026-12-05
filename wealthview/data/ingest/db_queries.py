@@ -42,6 +42,41 @@ def unusual_seen_add(conn: sqlite3.Connection, keys: object) -> list[str]:
     return merged
 
 
+def paypal_recent(conn: sqlite3.Connection, limit: int = 40) -> list[dict[str, Any]]:
+    """newest completed EUR payments with a name (bank funding rows have none), shaped like the bank's recent bookings"""
+    return [{"d": r[0], "n": str(r[1])[:34], "v": round(r[2], 2), "c": "PayPal", "src": "paypal", "lg": "m:PayPal"} for r in conn.execute(
+        "SELECT date,name,gross FROM paypal_tx WHERE status='Abgeschlossen' AND currency='EUR' AND ifnull(name,'')<>'' AND gross IS NOT NULL "
+        "ORDER BY date DESC,time DESC,id DESC LIMIT ?", (int(limit),))]
+
+
+def merge_paypal(bank_recent: list[dict[str, Any]], bank_rows: list[Any], pp: list[dict[str, Any]], iso: Any) -> list[dict[str, Any]]:
+    """one list without doubles: a PayPal payment and the bank / card debit that paid it (same amount, booked up to 5 days
+    later, 'paypal' in its text) become one item marked PayPal/<bank>. Each bank row is used once."""
+    debits = [(r["date"], round(r["amount"], 2), iso(r["date"])) for r in bank_rows
+              if "paypal" in (str(r["counterparty"]) + " " + str(r["purpose"])).lower()]
+    used: set[int] = set()
+    bank = "GLS" if any("gls" in str(r["account"]).lower() for r in bank_rows) else "Bank"
+    gone: list[tuple[str, float]] = []
+    out = []
+    for p in pp:
+        day = dt.date.fromisoformat(p["d"])
+        near = [(abs((d - day).days), i, s) for i, (d, v, s) in enumerate(debits) if i not in used and abs(v - p["v"]) < 0.005 and -1 <= (d - day).days <= 5]
+        if near:
+            _, i, s = min(near)
+            used.add(i)
+            gone.append((s, p["v"]))
+            p = {**p, "c": "PayPal/" + bank}
+        out.append(p)
+    rest = []
+    for x in bank_recent:
+        key = (x["d"], round(x["v"], 2))
+        if key in gone:
+            gone.remove(key)
+        else:
+            rest.append(x)
+    return sorted(rest + out, key=lambda x: x["d"], reverse=True)[:40]
+
+
 def paypal_activity(conn: sqlite3.Connection, limit: int = 5000) -> tuple[int, list[list[Any]]]:
     """(row count, newest `limit` PayPal rows as [date, time, name, type, status, currency, gross, fee, net, balance]) - read only."""
     total = conn.execute("SELECT COUNT(*) FROM paypal_tx").fetchone()[0]

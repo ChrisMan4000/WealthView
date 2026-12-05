@@ -120,4 +120,8 @@ def depot_file_date(p: str | Path) -> dt.date:
     m = re.search(r"_(\d{1,2})\.(\d{1,2})\.(\d{4})\.csv$", Path(p).name, re.I)
     if m:
         return safe_date(m.group(3), m.group(2), m.group(1))
-    return NO_DATE
+    try:                                      # any other file name: take the date in the export's header
+        h = re.search(r"(\d{2})\.(\d{2})\.(\d{4})/\d{2}:\d{2}", "\n".join(read_text(p).splitlines()[:8]))
+    except (OSError, ValueError):
+        return NO_DATE
+    return safe_date(h.group(3), h.group(2), h.group(1)) if h else NO_DATE
