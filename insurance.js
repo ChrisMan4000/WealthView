@@ -48,6 +48,27 @@
       `<h4 style="margin:.7rem 0 .2rem">Summary</h4><p style="margin:0;line-height:1.55">${esc(i.summary || 'No summary yet.')}</p>${cov}` +
       `<p class="xs dim" style="margin-top:.7rem">${i.auto_renew ? 'Renews by itself each year unless cancelled. ' : ''}${i.reader === 'bookings' ? 'Premium read from your bank bookings (no papers)' : `Read from ${i.n_files || '?'} file(s) in your insurance folder (read only), ${i.reader === 'model' ? 'analysed by the local model on this PC' : 'facts found by plain patterns'}`}${i.updated ? ', updated ' + esc(String(i.updated).slice(0, 10)) : ''}. Check the original papers before you rely on it.</p>`,
       d.mode === 'demo' ? w.badge('demo', 'Demo') : w.badge('model', i.reader === 'model' ? 'Local model' : i.reader === 'bookings' ? 'Bookings' : 'Patterns'));
+    if (d.mode !== 'demo' && i.reader !== 'bookings') policyLinks(w, id);
+  }
+  /* links to the policy files themselves; fetched with the PIN session, opened as a local copy in a new tab */
+  async function policyLinks(w, id) {
+    const get = async u => (await fetch(u, { headers: { 'X-WV-Token': w.S.token || '' } })).json();
+    const q = '?id=' + encodeURIComponent(id), r = await get('/api/insurance/files' + q).catch(() => null);
+    const stats = [...document.querySelectorAll('h4')].filter(h => h.textContent === 'Summary').pop();
+    if (!stats || !r || !r.files || !r.files.length) return;
+    const box = document.createElement('div'); box.innerHTML = '<h4 style="margin:.7rem 0 .2rem">Policy files</h4>';
+    r.files.forEach((name, n) => {
+      const a = document.createElement('a'); a.href = '#'; a.textContent = name; a.style.cssText = 'display:block;color:#3cbeeb;line-height:1.6';
+      a.onclick = async e => {
+        e.preventDefault(); const tab = window.open('', '_blank');
+        const f = await get('/api/insurance/file' + q + '&n=' + n).catch(() => null);
+        if (!f || !f.data) { if (tab) tab.close(); a.textContent = name + ' - could not be opened'; return; }
+        const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(f.data), c => c.charCodeAt(0))], { type: 'application/pdf' }));
+        if (tab) tab.location = url; else { const l = document.createElement('a'); l.href = url; l.download = f.name; l.click(); }
+      };
+      box.appendChild(a);
+    });
+    stats.parentNode.insertBefore(box, stats);
   }
   /* top-bar chip + Smart suggestion: from 14 days before an insurance ends */
   function chip(d) {

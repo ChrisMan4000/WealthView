@@ -577,7 +577,7 @@
     return panel('pSrc', 'Accounts & sources', d.mode === 'demo' ? badge('demo', 'Demo') : badge('mix', 'Live + static'), `<div class="tbl" style="overflow:auto">${ord.map(n => rows[n]).join('')}</div>`, { style: 'flex:3.6' });
   }
   function pRecent(d) {
-    const rc = (d.gls && d.gls.recent || []).slice(0, 10).map(r => `<div class="tr rb" data-n="${esc(r.n)}" title="Click for the booking history with ${esc(r.n)}" style="grid-template-columns:3.2rem 1.7rem minmax(0,1fr) auto;cursor:pointer;padding:.22rem .2rem"><span class="dim xs">${dshort(r.d)}</span>${logo(r.lg || 'none:' + r.n, r.n)}<span class="nm"><span class="t">${esc(r.n)}<small>${esc(r.c)}</small></span></span><span class="r ${r.v < 0 ? '' : 'pos'}">${A(r.v)}</span></div>`).join('') || '<div class="empty">No bookings.</div>';
+    const rc = (d.gls && d.gls.recent || []).slice(0, 40).map(r => `<div class="tr rb" data-n="${esc(r.n)}" title="Click for the booking history with ${esc(r.n)}" style="grid-template-columns:3.2rem 1.7rem minmax(0,1fr) auto;cursor:pointer;padding:.22rem .2rem"><span class="dim xs">${dshort(r.d)}</span>${logo(r.lg || 'none:' + r.n, r.n)}<span class="nm"><span class="t">${esc(r.n)}<small>${esc(r.c)}</small></span></span><span class="r ${r.v < 0 ? '' : 'pos'}">${A(r.v)}</span></div>`).join('') || '<div class="empty">No bookings.</div>';
     POST.push(() => { $$('#pRec .tr.rb').forEach(r => r.onclick = () => openBookings(r.dataset.n)); $$('#pRec [data-seebk]').forEach(b => b.onclick = e => { e.stopPropagation(); openAllBookings('w'); }); });
     return panel('pRec', 'Recent bookings', seeBtn + (d.mode === 'demo' ? badge('demo', 'Demo') : srcBadge('gls', d)), `<div class="tbl" style="overflow:auto">${rc}</div>`, { style: 'flex:2' });
   }
@@ -830,7 +830,7 @@
     return holdCard(H.items.map(x => ({ n: x[0], w: x[1] })), 'What is inside this fund · ' + (sec ? 'by sector' : 'top holdings'),
       'Source: ' + H.asOf + '. Weights change; static copy.', !sec);
   }
-  /* v1.37: the same pie for a WATCHED fund / ETF - the names come live from the research answer (Yahoo look-through), not from a static table */
+  /* v1.37: the same pie for a WATCHED fund / ETF - the names come live from the research answer (Yahoo look-through), not from the static table */
   const SECNAME = s => (s || '').replace(/[_-]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
   function watchHold(r) {
     const wrap = $('#ppHoldWrap'); if (!wrap) return;

@@ -7,6 +7,7 @@ session token from /api/unlock (deny by default, see PUBLIC_API). This module is
 the browser-tab lifetime in lifetime.py and the refresh subprocess / folder watcher in jobs.py.
 """
 from __future__ import annotations
+import base64
 from typing import Any, Callable, TypeVar
 from typing import ParamSpec
 import contextlib, functools, json, shutil, sys, threading, time
@@ -73,7 +74,7 @@ GET_ROUTES: dict[str, tuple[str, str | None]] = {
     "/api/ask/status": ("_api_ask_status", None), "/api/unusual_seen": ("_api_seen_get", "read_unusual_seen"),
     "/api/cat/overview": ("_api_cat_overview", "read_categories"), "/api/setup/state": ("_api_setup_state", "read_setup"),
     "/api/setup/browse": ("_api_setup_browse", "browse_folders"), "/api/setup/insurance": ("_api_setup_insurance", None),
-    "/api/groceries": ("_api_groceries", "read_groceries"), "/api/watch": ("_api_watch", None), "/api/settings": ("_api_settings", None),
+    "/api/groceries": ("_api_groceries", "read_groceries"), "/api/insurance/files": ("_api_ins_files", "read_insurance"), "/api/insurance/file": ("_api_ins_file", "read_insurance"), "/api/watch": ("_api_watch", None), "/api/settings": ("_api_settings", None),
 }
 POST_ROUTES: dict[str, tuple[str, str | None]] = {
     "/api/bye": ("_api_bye", None), "/api/unlock": ("_api_unlock", None), "/api/lock": ("_api_lock", None),
@@ -208,6 +209,27 @@ class RequestHandler(BaseHTTPRequestHandler):
     # -------------------------------------------------------------- GET
     def _query(self) -> dict[str, list[str]]:
         return urllib.parse.parse_qs(self.path.split("?", 1)[1] if "?" in self.path else "")
+
+    def _ins_paths(self) -> list[Any]:
+        """the policy files of one insurance, only as recorded by the last read of your insurance folder (the page never sends a path)"""
+        con = sqlite3.connect(str(paths.data_path("wealthview.db")))
+        try:
+            gkey = (param(self._query(), "id", 300) or "")
+            return [Path(r[0]) for r in con.execute("SELECT path FROM insurance_files WHERE gkey=? ORDER BY path", (gkey,))]
+        finally:
+            con.close()
+
+    @api_boundary()
+    def _api_ins_files(self) -> Any:
+        return {"files": [p.name for p in self._ins_paths()]}
+
+    @api_boundary()
+    def _api_ins_file(self) -> Any:
+        files = self._ins_paths()
+        n = int(param(self._query(), "n", 6) or -1)
+        if not 0 <= n < len(files) or files[n].suffix.lower() != ".pdf" or files[n].stat().st_size > 30_000_000:
+            return {"error": "this file cannot be opened here"}
+        return {"name": files[n].name, "data": base64.b64encode(files[n].read_bytes()).decode("ascii")}
 
     @lookup_route("lookup_logo")
     def _api_logo(self) -> Any:

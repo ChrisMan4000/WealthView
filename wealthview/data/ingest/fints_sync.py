@@ -139,6 +139,22 @@ def purge_covered(conn: sqlite3.Connection) -> int:
                 conn.execute("DELETE FROM bookings WHERE id=?", (fid,))
                 gone += 1
                 break
+    return gone + _purge_shifted(conn, taken)
+
+
+def _purge_shifted(conn: sqlite3.Connection, taken: set[int]) -> int:
+    """the balance the bank sync works out can be off (amounts not booked yet), so the same booking then looks new. Inside the period a CSV export covers,
+    a bank row with the same IBAN and amount within 3 days is that CSV row; one CSV row removes one bank row, the closest date first"""
+    gone = 0
+    for rid, iban, date, amount in conn.execute("SELECT id,iban,date,amount FROM bookings WHERE file_id IS NULL ORDER BY date,id").fetchall():
+        hit = next((c[0] for c in conn.execute(
+            "SELECT id FROM bookings WHERE file_id IS NOT NULL AND iban=? AND ABS(amount-?)<0.005 AND date BETWEEN date(?,'-3 day') AND date(?,'+3 day') "
+            "AND ?<=(SELECT MAX(date) FROM bookings WHERE file_id IS NOT NULL AND iban=?) ORDER BY ABS(julianday(date)-julianday(?)),id",
+            (iban, amount, date, date, date, iban, date)) if c[0] not in taken), None)
+        if hit is not None:
+            taken.add(hit)
+            conn.execute("DELETE FROM bookings WHERE id=?", (rid,))
+            gone += 1
     return gone
 
 
