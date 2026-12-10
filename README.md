@@ -20,8 +20,8 @@ WealthView aggregates bank accounts, securities, crypto, private-equity holdings
 It is the sibling of [IronMan-JARVIS](https://github.com/ChrisMan4000/IronMan-JARVIS): same HUD look, same local-first spirit.
 
 <p align="center">
-  <a href="https://github.com/ChrisMan4000/WealthView/releases/latest/download/WealthView-Setup-public.exe">
-    <img src="docs/download-button.svg" alt="Install WealthView (download WealthView-Setup-public.exe for Windows)" width="350">
+  <a href="https://github.com/ChrisMan4000/WealthView/releases/latest/download/WealthView-Installer.exe">
+    <img src="docs/download-button.svg" alt="Install WealthView (download WealthView-Installer.exe for Windows)" width="350">
   </a>
   <br>
   <sub><a href="https://github.com/ChrisMan4000/WealthView/releases">all releases</a> &middot; SHA-256 below</sub>
@@ -43,8 +43,8 @@ It is the sibling of [IronMan-JARVIS](https://github.com/ChrisMan4000/IronMan-JA
 
 | | |
 |---|---|
-| **[WealthView-Setup-public.exe](https://github.com/ChrisMan4000/WealthView/releases/latest/download/WealthView-Setup-public.exe)** | Windows setup wizard (Inno Setup), v1.37, about 3.0 MB |
-| SHA-256 | `2128d6e8f4dde567fa32bb5cbc547d789f7e889c028efe14d344b46576ba8f48` |
+| **[WealthView-Installer.exe](https://github.com/ChrisMan4000/WealthView/releases/latest/download/WealthView-Installer.exe)** | Windows setup wizard (Inno Setup), v1.39, about 3.0 MB |
+| SHA-256 | `39ef19a2020e612954c034a67c7e0845c308ef303a64e3bc6e6258b3c02d7243` |
 
 The wizard checks your PC (Python 3.10+, optional LM Studio for the Ask box), asks which folders hold your bank exports, your residence (for the tax estimate) and a password (4 to 1024 characters), and adds a desktop shortcut. It appears in *Windows Settings > Apps*; uninstall can keep or delete your data. The public edition contains **no personal data**.
 

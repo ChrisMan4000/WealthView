@@ -111,6 +111,9 @@ def import_rows(conn: sqlite3.Connection, rows: list[dict[str, Any]], dry_run: b
         cands = conn.execute("SELECT id,balance,purpose,date FROM bookings WHERE iban=? AND ABS(amount-?)<0.005 AND date BETWEEN date(?,?) AND date(?,?)",
                              (r["iban"], r["amount"], r["date"], f"-{DAY_WINDOW} day", r["date"], f"+{DAY_WINDOW} day")).fetchall()
         hit = next((c for c in cands if c[0] not in used and _same(r, c)), None)
+        if not hit:       # v1.39: the balance the bank works out can be shifted (pending amounts): same day + same text is still the same booking
+            hit = next((c for c in cands if c[0] not in used and c[3] == r["date"] and (c[2] or "") == (r["purpose"] or "")
+                        and conn.execute("SELECT 1 FROM bookings WHERE id=? AND file_id IS NULL", (c[0],)).fetchone()), None)
         if hit:
             used.add(hit[0])
             continue
@@ -139,7 +142,7 @@ def purge_covered(conn: sqlite3.Connection) -> int:
                 conn.execute("DELETE FROM bookings WHERE id=?", (fid,))
                 gone += 1
                 break
-    return gone + _purge_shifted(conn, taken)
+    return gone + _purge_shifted(conn, taken) + purge_doubles(conn)
 
 
 def _purge_shifted(conn: sqlite3.Connection, taken: set[int]) -> int:
@@ -155,6 +158,28 @@ def _purge_shifted(conn: sqlite3.Connection, taken: set[int]) -> int:
             taken.add(hit)
             conn.execute("DELETE FROM bookings WHERE id=?", (rid,))
             gone += 1
+    return gone
+
+
+def purge_doubles(conn: sqlite3.Connection) -> int:
+    """v1.39: removes double bank-sync bookings. Same IBAN, day, amount and text more than once among the rows WITHOUT a file: two real purchases
+    follow each other on the card balance (the balance moves by exactly the amount); a second copy of the same booking carries a shifted balance
+    that does not. The first row of such a group stays, every row that does not follow the kept one is a copy. Returns how many were removed."""
+    gone = 0
+    groups: dict[tuple[Any, ...], list[Any]] = {}
+    for rid, iban, date, amount, bal, purpose in conn.execute("SELECT id,iban,date,amount,balance,purpose FROM bookings WHERE file_id IS NULL ORDER BY id").fetchall():
+        groups.setdefault((iban, date, round(amount, 2), purpose or ""), []).append((rid, bal))
+    for (_iban, _date, amount, _purpose), rows in groups.items():
+        if len(rows) < 2:
+            continue
+        kept = rows[0]
+        for rid, bal in rows[1:]:
+            follows = kept[1] is not None and bal is not None and abs(abs(kept[1] - bal) - abs(amount)) < 0.011
+            if follows:
+                kept = (rid, bal)
+            else:
+                conn.execute("DELETE FROM bookings WHERE id=?", (rid,))
+                gone += 1
     return gone
 
 

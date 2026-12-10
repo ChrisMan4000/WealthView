@@ -6,7 +6,7 @@ WEALTHVIEW - live research for ONE security (used by the position popup; called 
    splits   stock splits in that period [{d, ratio}]  (the popup uses them to adjust old purchases)
    metrics  trend / momentum / RSI / 52-week range computed from those prices
    analyst  consensus + price target from Yahoo Finance (None when Yahoo does not hand it out)
-   news     the 3 latest headlines (Yahoo Finance, Google News as a fallback / addition)
+   news     the 6 latest headlines (Yahoo Finance, Google News as a fallback / addition)
    score    the rule-based META-SCORE 0..100 with every factor listed (education, not advice)
 
 Everything is fetched at the moment you click (a 2-minute cache protects the sources). Nothing is written to disk.
@@ -249,11 +249,11 @@ def _rss(q: str) -> list[NewsItem]:
 def news(sym: str, name: str) -> list[NewsItem]:
     items: list[NewsItem] = []
     try:
-        for n in _search(sym or name, 8).get("news", []):
+        for n in _search(sym or name, 12).get("news", []):
             items.append(NewsItem(title=n.get("title"), publisher=n.get("publisher"), url=n.get("link"), t=n.get("providerPublishTime") or 0))
     except (*safenet.NET_ERRORS, AttributeError, TypeError) as exc:
         safenet.swallowed("research.news", exc)
-    if len(items) < 3:
+    if len(items) < 6:
         try:
             items += _rss(f'"{name}" stock')
         except safenet.NET_ERRORS as exc:
@@ -262,7 +262,7 @@ def news(sym: str, name: str) -> list[NewsItem]:
 
 
 def _newest_unique(items: list[NewsItem]) -> list[NewsItem]:
-    """the 3 newest news items that have a title and a link, without duplicate titles, each with its sentiment ('sent')"""
+    """the 6 newest news items that have a title and a link, without duplicate titles, each with its sentiment ('sent')"""
     seen: set[str] = set()
     out: list[NewsItem] = []
     for n in sorted(items, key=lambda x: -(x.get("t") or 0)):
@@ -272,7 +272,7 @@ def _newest_unique(items: list[NewsItem]) -> list[NewsItem]:
             seen.add(k)
             n["sent"] = _sent(title)
             out.append(n)
-    return out[:3]
+    return out[:6]
 
 
 # ------------------------------------------------------------------- score

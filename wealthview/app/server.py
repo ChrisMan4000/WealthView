@@ -18,7 +18,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from ..analysis import advisor, ask, research
-from ..common import audit, config, folderbrowse, netlog, paths, safenet
+from ..common import audit, config, folderbrowse, netlog, paths, progress, safenet
 from ..common.bootstrap import bootstrap
 from ..common.profile import load_profile
 from ..data.finance import catrules, groceries
@@ -74,7 +74,7 @@ GET_ROUTES: dict[str, tuple[str, str | None]] = {
     "/api/ask/status": ("_api_ask_status", None), "/api/unusual_seen": ("_api_seen_get", "read_unusual_seen"),
     "/api/cat/overview": ("_api_cat_overview", "read_categories"), "/api/setup/state": ("_api_setup_state", "read_setup"),
     "/api/setup/browse": ("_api_setup_browse", "browse_folders"), "/api/setup/insurance": ("_api_setup_insurance", None),
-    "/api/groceries": ("_api_groceries", "read_groceries"), "/api/insurance/files": ("_api_ins_files", "read_insurance"), "/api/insurance/file": ("_api_ins_file", "read_insurance"), "/api/watch": ("_api_watch", None), "/api/settings": ("_api_settings", None),
+    "/api/groceries": ("_api_groceries", "read_groceries"), "/api/groceries/logos": ("_api_groc_logos", "read_groceries"), "/api/insurance/files": ("_api_ins_files", "read_insurance"), "/api/insurance/file": ("_api_ins_file", "read_insurance"), "/api/watch": ("_api_watch", None), "/api/refresh/progress": ("_api_refresh_progress", None), "/api/settings": ("_api_settings", None),
 }
 POST_ROUTES: dict[str, tuple[str, str | None]] = {
     "/api/bye": ("_api_bye", None), "/api/unlock": ("_api_unlock", None), "/api/lock": ("_api_lock", None),
@@ -473,6 +473,12 @@ class RequestHandler(BaseHTTPRequestHandler):
             return groceries.overview(conn)
 
     @api_boundary()
+    def _api_groc_logos(self) -> dict[str, Any]:
+        """Product logos of the grocery orders, stored in the database (v1.39)."""
+        with open_data_db() as conn:
+            return {"ok": True, "logos": groceries.logos(conn)}
+
+    @api_boundary()
     def _api_watch(self) -> dict[str, Any]:
         """Shares you watch but do not own, with live prices (EUR) and the day change."""
         return watchlist.prices()
@@ -572,6 +578,11 @@ class RequestHandler(BaseHTTPRequestHandler):
         """Adds keys to the dismissed list and returns the new list."""
         with open_data_db() as conn:
             return {"seen": db_queries.unusual_seen_add(conn, keys)}
+
+    @api_boundary()
+    def _api_refresh_progress(self) -> dict[str, Any]:
+        """what the running refresh is doing now (stage, file, counts) for the dashboard's progress bar"""
+        return progress.read()
 
     def _refresh(self, args: list[str] | None = None, tmo: int = jobs.FULL_REFRESH_TIMEOUT_S) -> dict[str, Any]:
         audit.record("refresh_quick" if args and "--quick" in args else "refresh_full")

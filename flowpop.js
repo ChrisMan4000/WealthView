@@ -56,6 +56,7 @@
   }
 
   /* ------------------------------------------------------------ layout + drawing */
+  let popHandler = null;
   function draw(host, f, st, onSel, tip) {
     const u = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, fs = u * 0.82;
     const Wd = host.clientWidth, Ht = host.clientHeight; if (Wd < 200 || Ht < 120) return null;
@@ -96,7 +97,7 @@
     };
     const flowAmt = nodes.flow, svg = `<svg width="${Wd}" height="${Ht}" viewBox="0 0 ${Wd} ${Ht}" style="display:block">
       <g id="flL">${links.map(l => `<path class="fl-l" data-id="${l.id}" d="${pathOf(l)}" fill="${l.col}" fill-opacity="${hi ? (hi.has(l.a) && hi.has(l.b) ? 0.5 : 0.07) : 0.3}"/>`).join('')}</g>
-      <g id="flN">${Object.values(nodes).map(n => `<rect class="fl-n" data-id="${n.id}" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" fill="${n.col}" fill-opacity="${hi && !hi.has(n.id) ? 0.25 : 1}" rx="2" style="cursor:${n.kind === 'cat' || n.kind === 'income' ? 'pointer' : 'default'}"/>`).join('')}</g>
+      <g id="flN">${Object.values(nodes).map(n => `<rect class="fl-n" data-id="${n.id}" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" fill="${n.col}" fill-opacity="${hi && !hi.has(n.id) ? 0.25 : 1}" rx="2" style="cursor:pointer"/>`).join('')}</g>
       <g id="flT" style="pointer-events:none">${Object.values(nodes).map(labelOf).join('')}</g>
       <text x="${flowAmt.x + flowAmt.w / 2}" y="${mt * 0.6}" text-anchor="middle" font-size="${fs}" fill="#8fcfe6" class="amt">${eur(M.T)} in ${M.months} month${M.months > 1 ? 's' : ''}</text></svg>`;
     host.innerHTML = svg + '<div class="fl-tip" id="flTip"></div>';
@@ -110,7 +111,8 @@
       el.addEventListener('mousemove', e => { const r = host.getBoundingClientRect(); tipEl.innerHTML = info(el.dataset.id); tipEl.style.display = 'block'; const tw = tipEl.offsetWidth; tipEl.style.left = Math.min(Wd - tw - 8, e.clientX - r.left + 14) + 'px'; tipEl.style.top = Math.max(4, e.clientY - r.top - tipEl.offsetHeight - 10) + 'px'; });
       el.addEventListener('mouseleave', () => { tipEl.style.display = 'none'; });
     });
-    host.querySelectorAll('.fl-n').forEach(el => el.addEventListener('click', () => { const n = nodes[el.dataset.id]; onSel(st.sel === n.id ? null : n.id, n); }));
+    host.querySelectorAll('.fl-n').forEach(el => el.addEventListener('click', e => { const n = nodes[el.dataset.id]; onSel(st.sel === n.id ? null : n.id, n); if (popHandler) popHandler(el.dataset.id, e, { M, nodes, links }); }));
+    host.querySelectorAll('.fl-l').forEach(el => { el.style.cursor = 'pointer'; el.addEventListener('click', e => { if (popHandler) popHandler(el.dataset.id, e, { M, nodes, links }); }); });
     return { M, nodes };
   }
 
@@ -141,6 +143,37 @@
     const fx = el.querySelector('#flFix'); if (fx) fx.onclick = () => window.WVC.open();
   }
 
+  /* ------------------------------------------------------------ v1.39: click any element -> a detail pop-up with its months, biggest items and links */
+  function monthsOf(f, M, arr) { return (arr || []).slice(M.i0, M.i1); }
+  function detailOf(f, cur, id) {
+    const M = cur.M, nodes = cur.nodes, ml = f.months.slice(M.i0, M.i1), W_ = W();
+    let id2 = id, link = null; if (id.includes('>')) { link = cur.links.find(l => l.id === id); id2 = nodes[link.a].c === 0 ? link.a : link.b; }
+    const n = nodes[id2], A = link ? nodes[link.a] : null, per = M.months, out = { title: (A && id2 === link.b ? A.name + ' → ' : '') + n.name, v: link ? link.v : n.v, ml, series: null, rows: [], rowsT: '', acts: [], note: '' };
+    const inc = (f.income_by_source || []).find(x => x.n === n.name);
+    if (n.kind === 'income') { out.series = monthsOf(f, M, inc ? inc.m : f.income); out.sub = pc(n.v / Math.max(1, M.I) * 100) + ' of income'; out.rowsT = 'BY MONTH · biggest first'; out.rows = out.series.map((v, i) => ({ n: mlab(ml[i]), v })).sort((a, b) => b.v - a.v).slice(0, 6); }
+    else if (n.kind === 'draw') { out.series = monthsOf(f, M, f.expense).map((e, i) => Math.max(0, e - (f.income[M.i0 + i] || 0))); out.sub = 'spending above income, drawn from savings'; }
+    else if (n.kind === 'flow') { out.series = monthsOf(f, M, f.expense); out.sub = 'bars = spending per month'; out.rows = [{ n: 'Income', v: M.I }, { n: 'Spending', v: M.E }, { n: M.I >= M.E ? 'Saved' : 'Drawn from savings', v: Math.abs(M.I - M.E) }]; out.rowsT = 'IN THIS PERIOD'; }
+    else if (n.kind === 'save') { out.series = monthsOf(f, M, f.income).map((i, k) => Math.max(0, i - (f.expense[M.i0 + k] || 0))); out.sub = 'income minus spending, per month'; }
+    else if (n.kind === 'cat') { out.series = n.m; out.sub = pc(n.v / Math.max(1, M.E) * 100) + ' of spending' + (per > 1 ? ' · Ø ' + eur(n.v / per) + ' / month' : ''); const cat = M.cats.find(c => 'c' + M.cats.indexOf(c) === n.id); out.cat = cat && !cat.parts ? cat.n : null; out.rowsT = 'BIGGEST PAYEES'; out.rows = out.cat ? payeesOf(f, out.cat, M.i0, M.i1, n.v).slice(0, 8) : (cat && cat.parts || []).map(x => ({ n: x, v: sum(f.cats[x], M.i0, M.i1) })).sort((a, b) => b.v - a.v);
+      if (out.cat && W_.openCat) out.acts.push(['Open category pop-up', () => { W_.closeModal(); W_.openCat(out.cat); }]); }
+    else if (n.kind === 'payee') { const par = nodes[n.parent], cn = par && par.raw, pm = cn && f.cat_merchants && (f.cat_merchants[cn] || []).find(x => x.n === n.name); out.series = pm ? monthsOf(f, M, pm.m) : null; out.sub = (par ? par.name + ' · ' : '') + pc(n.v / Math.max(1, M.E) * 100) + ' of spending'; if (!n.other && W_.openEntity) out.acts.push(['Booking history', () => { W_.closeModal(); W_.openEntity(n.name); }]); }
+    out.pm = (cn => cn && f.cat_merchants ? f.cat_merchants[cn] : null)(n.kind === 'cat' ? out.cat : n.kind === 'payee' && nodes[n.parent] ? nodes[n.parent].raw : null);
+    out.kind = n.kind; out.node = n; return out;
+  }
+  function showPop(host, f, cur, id, e) {
+    const A = W().A, d = detailOf(f, cur, id); let pop = host.querySelector('.fl-pop'); if (pop) pop.remove();
+    pop = document.createElement('div'); pop.className = 'fl-pop'; const ml = d.ml, ser = d.series, mx = ser ? Math.max(1, ...ser) : 1;
+    const bars = ser && ser.length > 1 ? `<svg class="fl-bars" width="100%" height="70" viewBox="0 0 ${ser.length * 12} 70" preserveAspectRatio="none">${ser.map((v, i) => `<rect data-i="${i}" x="${i * 12 + 1}" y="${66 - v / mx * 62}" width="10" height="${v / mx * 62 + 1}" fill="${d.node.col}"><title>${mlab(ml[i])}: ${eur(v)}</title></rect>`).join('')}</svg>` : '';
+    pop.innerHTML = `<button class="fl-x" title="Close">✕</button><h5>${esc(d.title)}</h5><div class="fv">${A(d.v)}</div><div class="dim">${esc(d.sub || '')}</div>${bars}<div class="fl-sel dim">${bars ? 'Click a bar for that month' : ''}</div>${d.rows.length ? `<div class="fh">${d.rowsT || ''}</div>` + d.rows.map(r => `<div class="fr"><span>${esc(r.n)}</span><span>${A(r.v)}</span></div>`).join('') : ''}${d.acts.map((a, i) => `<button class="fb" data-a="${i}">${esc(a[0])}</button>`).join('')}`;
+    host.appendChild(pop);
+    const r = host.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight; pop.style.left = Math.max(4, Math.min(host.clientWidth - pw - 8, e.clientX - r.left + 16)) + 'px'; pop.style.top = Math.max(4, Math.min(host.clientHeight - ph - 8, e.clientY - r.top - ph / 3)) + 'px';
+    pop.querySelector('.fl-x').onclick = ev => { ev.stopPropagation(); pop.remove(); }; pop.onclick = ev => ev.stopPropagation();
+    pop.querySelectorAll('[data-a]').forEach(b => b.onclick = () => d.acts[+b.dataset.a][1]());
+    pop.querySelectorAll('.fl-bars rect').forEach(rc => rc.onclick = () => { const i = +rc.dataset.i; pop.querySelectorAll('.fl-bars rect').forEach(x => x.setAttribute('fill-opacity', x === rc ? 1 : 0.4)); let t = `<b>${mlab(ml[i])}: ${A(ser[i])}</b>`;
+      if (d.kind === 'cat' && d.pm) { const top = d.pm.map(p => ({ n: p.n, v: (p.m || [])[cur.M.i0 + i] || 0 })).filter(p => p.v > 0.5).sort((a, b) => b.v - a.v).slice(0, 5); t += top.map(p => `<div class="fr"><span>${esc(p.n)}</span><span>${A(p.v)}</span></div>`).join(''); }
+      pop.querySelector('.fl-sel').innerHTML = t; pop.querySelector('.fl-sel').classList.remove('dim'); });
+  }
+
   /* ------------------------------------------------------------ the pop-up */
   let refresh = () => { };
   function open() {
@@ -155,6 +188,8 @@
     body.innerHTML = '<div class="fp"><div class="fpm" id="fpM"></div><aside class="fps" id="fpS"></aside></div>';
     let cur = null;
     const yr = document.getElementById('fpYr'); yr.value = st.yr; yr.style.display = st.per === 'year' ? '' : 'none';
+    popHandler = (id, e, c) => { e.stopPropagation(); showPop(document.getElementById('fpM'), f, c, id, e); };
+    document.getElementById('fpM').addEventListener('click', e => { if (!e.target.closest('.fl-pop,.fl-n,.fl-l')) { const p = document.querySelector('.fl-pop'); if (p) p.remove(); } });
     refresh = () => {
       document.querySelectorAll('#fpSeg button').forEach(b => b.classList.toggle('on', b.dataset.per === st.per));
       yr.style.display = st.per === 'year' ? '' : 'none'; document.getElementById('fpLbl').textContent = label(f, st);
@@ -180,6 +215,7 @@
 .fps .fk b{font-weight:400;color:#fff}.fps .fk b.up{color:var(--gr)}.fps .fk b.dn{color:var(--rd)}.fps .fr span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fps .fr.cl{cursor:pointer}.fps .fr.cl:hover{color:var(--or)}.fps .fr i{display:inline-block;width:.6rem;height:.6rem;margin-right:.5rem}.fps .fb{margin-top:.8rem;width:100%}
 .fl-tip{position:absolute;display:none;pointer-events:none;background:rgba(0,14,22,.96);border:1px solid rgba(60,190,235,.5);padding:.4rem .6rem;font-size:max(var(--minfs,0px),.78rem);line-height:1.45;z-index:5;max-width:22rem}
+.fl-pop{position:absolute;z-index:6;width:19rem;background:rgba(0,14,22,.97);border:1px solid rgba(255,154,61,.6);padding:.6rem .8rem;font-size:.8rem;box-shadow:0 0 18px rgba(0,0,0,.6)}.fl-pop h5{margin:0 1.4rem .3rem 0;font-weight:400;font-size:.85rem;letter-spacing:.1em;color:var(--or);text-transform:uppercase}.fl-pop .fv{font-size:1.4rem;color:#fff}.fl-pop .fl-x{position:absolute;right:.4rem;top:.3rem;padding:0 .4rem;border-radius:0}.fl-pop .fh{margin:.6rem 0 .2rem;font-size:.62rem;letter-spacing:.16em;color:var(--dim)}.fl-pop .fr{display:flex;justify-content:space-between;gap:.6rem;padding:.18rem 0;border-bottom:1px solid rgba(60,190,235,.1)}.fl-pop .fb{margin-top:.6rem;width:100%}.fl-pop .fl-bars rect{cursor:pointer}.fl-pop .fl-bars rect:hover{fill-opacity:.7}.fl-sel{min-height:1.3rem;margin-top:.2rem}
 .fl-t{paint-order:stroke;stroke:rgba(0,10,16,.85);stroke-width:3px;stroke-linejoin:round}.fl-l{transition:fill-opacity .12s}.fl-l:hover{fill-opacity:.6}
 #mtools select{background:rgba(0,16,26,.85);color:#fff;border:1px solid rgba(60,190,235,.45);padding:.25rem .4rem;font:inherit;font-size:.8rem}
 @media (max-width:1100px){.fp{flex-direction:column;height:auto}.fpm{height:32rem;flex:none}.fps{width:auto;border-left:0;padding-left:0}}`;

@@ -1,7 +1,7 @@
 """Stages of the refresh that fill the RunContext: open and sync the database, read the bookings and the depot, save trades and the daily snapshot."""
 from __future__ import annotations
 import json, sqlite3, sys
-from ..common import config, safenet
+from ..common import config, progress, safenet
 from ..common.paths import data_path
 from ..common.profile import load_profile
 from ..common.parsing import iso
@@ -13,7 +13,7 @@ from ..common.types.depot import Depot
 from ..common.types.status import SyncReport
 from ..data.finance import catrules
 from ..data.finance.lots import parse_trades
-from ..data.finance.positions import enrich_depot
+from ..data.finance.positions import apply_lot_cost, enrich_depot
 from ..data.ingest.loaders import GLS_CACHE_NAME
 from ..data.ingest import db_accounts, db_import, db_migrate, db_queries, db_schema, fints_sync, keystore, loaders
 
@@ -54,6 +54,7 @@ def import_new_files(ctx: RunContext, conn: sqlite3.Connection) -> SyncReport:
     """Imports new or changed files from the watched folders, or skips the import (and marks ctx.db_unchanged) when nothing changed."""
     if has_data(conn) and not db_import.folders_changed(conn, config.load_config()):
         ctx.mark_db_unchanged("no new or changed files")
+        progress.note("no new files in your folders - all known files skipped")
         return _skipped_sync_report()
     return db_import.sync(conn, config.load_config())
 
@@ -87,6 +88,12 @@ def open_db(ctx: RunContext) -> tuple[sqlite3.Connection | None, SyncReport | No
         postponed = upgrade_db(conn)
         rep = import_new_files(ctx, conn)
         sync_bank(ctx, conn)
+        removed = fints_sync.purge_doubles(conn)      # v1.39: double bank-sync bookings (same booking read twice with a shifted balance)
+        if removed:
+            conn.commit()
+            safenet.log.info("removed %d double bookings", removed)
+            db_schema.meta_set(conn, "doubles_removed", json.dumps({"n": removed, "at": now().isoformat(timespec="seconds")}))
+            conn.commit()
         seed_snapshots(ctx, conn)
         if postponed:
             ctx.set_status("database", "warn", "database upgrade postponed: " + postponed)
@@ -186,6 +193,7 @@ def load_depot_with_trades(ctx: RunContext, rows: list[BookingRow], conn: sqlite
                 p["trades"] = trades.get(p["wkn"], [])
             depot["trades_from"] = iso(min(r["date"] for r in rows)) if rows else None
             depot["n_trades"] = sum(len(p["trades"]) for p in depot["positions"])
+            apply_lot_cost(depot)       # v1.39: P/L only from the units you hold now, never from past sales
     run_stage(ctx, "refresh_stages.load_depot_with_trades", attach_trades, None, status="trades", msg="could not read purchases from the bank bookings: ")
     return depot
 
