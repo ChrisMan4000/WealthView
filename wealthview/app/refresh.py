@@ -9,7 +9,7 @@ Run by hand:   python refresh.py          (the dashboard's REFRESH button runs i
 from __future__ import annotations
 import ast, inspect, json, sqlite3, sys, textwrap, traceback
 from typing import Any, Callable, NamedTuple
-from ..common import config
+from ..common import config, progress
 from ..common.bootstrap import bootstrap
 from ..common.fileio import write_atomic
 from ..common.paths import data_path, version
@@ -293,8 +293,21 @@ def stage_assemble(r: Run) -> None:
                 r.data.pop(k, None)     # type: ignore[misc]
 
 
+def merge_flat_paypal(r: Run) -> None:
+    """v1.39: the 'See bookings' list = GLS and PayPal together; a PayPal payment and the bank debit that paid it are ONE line"""
+    g = r.data.get("gls")
+    if not r.conn or not g or not g.get("bookings_flat"):
+        return
+    flat = g["bookings_flat"]
+    since = min(str(x[0]) for x in flat)[:10]
+    bank = [dict(d=x[0], v=x[1], c=x[2], n=x[3], src=x[4]) for x in flat]
+    merged = db_queries.merge_paypal(bank, r.rows, db_queries.paypal_recent(r.conn, 5000, since), lambda d: d.isoformat(), None)
+    g["bookings_flat"] = [[x["d"], x["v"], x.get("c"), x["n"], x.get("src")] for x in merged]
+
+
 def stage_finish(r: Run) -> None:
     finish_data(r.ctx, r.conn, r.sync_rep, r.rows, r.flows, r.cov, r.data)
+    run_stage(r.ctx, "refresh.merge_flat_paypal", lambda: merge_flat_paypal(r), None)
     # finish_data can change source status lines and add alerts after stage_sources took its snapshot: take it again, dedupe again
     r.sources = build_sources(r.ctx, r.depot, apartment=r.module("apartment"))
     r.data["sources"] = r.sources
@@ -375,8 +388,15 @@ check_stage_declarations(STAGES)
 def main() -> None:
     """Full refresh: run the STAGES in order (read every source, build data.json, write it)."""
     r = Run()
-    for st in STAGES:
-        st.run(r)
+    progress.begin(len(STAGES))
+    try:
+        for i, st in enumerate(STAGES):
+            progress.stage(i, st.name)
+            st.run(r)
+    except BaseException:
+        progress.finish(False)
+        raise
+    progress.finish(True)
     t = r.data["totals"]
     print(f"OK {now():%Y-%m-%d %H:%M} gross={t['assets']:,.0f} net={t['net']:,.0f} after-tax={t['net_after_tax']:,.0f} EUR  " +
           ", ".join(f"{k}:{v.get('state')}" for k, v in r.sources.items()))

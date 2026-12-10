@@ -363,7 +363,7 @@
     const spm = Math.min(12, Math.max(1, f.months.length - 1)), spd = rdiv(spm);   // v1.29: months behind the list, and the divisor for D/W/M
     POST.push(() => { TS($('#spc'), prep(spendRaw(d), S)); $$('#pSpend .tr[data-c]').forEach(r => r.onclick = () => openCat(r.dataset.c)); $('#spt').onclick = () => openSpend(); const cf = $('#catFix'); if (cf) cf.onclick = e => { e.stopPropagation(); WVC.open(); }; const gb = $('#grocBtn'); if (gb) gb.onclick = e => { e.stopPropagation(); WVG.open(); }; $$('#spRate button').forEach(b => b.onclick = e => { e.stopPropagation(); setRate(b.dataset.rate); }); });
     const rows = l12.slice(0, 12).map(([k, v]) => `<div class="tr" style="grid-template-columns:.7rem 1fr auto 3.2rem;padding:.2rem .1rem;font-size:max(var(--minfs,0px),0.768rem)" data-c="${esc(k)}"><span style="background:${colOf(k)};height:.6rem"></span><span>${esc(k)}</span><span class="r wh">${A(v / spd)}</span><span class="r dim">${(v / t12 * 100).toFixed(0)} %</span></div>`).join('');
-    return panel('pSpend', '<span id="spt" style="cursor:pointer">Spending by category <b>//</b> monthly' + spanTag(f.months.length) + '</span>', (d.mode === 'demo' || !window.WVG ? '' : '<button id="grocBtn" title="Groceries: Knuspr orders by category, time, product">🛒 Groceries</button>') + (d.mode === 'demo' || !window.WVC ? '' : '<button id="catFix" title="Correct wrong categories and save rules">✎ Fix categories</button>') + (d.mode === 'demo' ? badge('demo', 'Demo') : srcBadge('gls', d)), `<div style="display:grid;grid-template-columns:1.7fr 1fr;gap:1rem;flex:1;min-height:0"><div class="fill" id="spc" style="min-height:8rem"></div><div style="display:flex;flex-direction:column;min-height:0"><div class="xs dim" style="letter-spacing:.12em;margin-bottom:.3rem;display:flex;align-items:center;gap:.4rem;justify-content:space-between" title="average per ${rlab()}, from the last ${spm} month${spm === 1 ? '' : 's'}"><span>Ø / ${rlab().toUpperCase()} · ${A(t12 / spd)}</span>${rseg('spRate')}</div><div style="overflow:auto">${rows}</div></div></div>`, { style: 'flex:3', heat: heatSpend });
+    return panel('pSpend', '<span id="spt" style="cursor:pointer">Spending by category <b>//</b> monthly' + spanTag(f.months.length) + '</span>', (!window.WVG ? '' : '<button id="grocBtn" title="Groceries: Knuspr orders by category, time, product">🛒 Groceries</button>') + (d.mode === 'demo' || !window.WVC ? '' : '<button id="catFix" title="Correct wrong categories and save rules">✎ Fix categories</button>') + (d.mode === 'demo' ? badge('demo', 'Demo') : srcBadge('gls', d)), `<div style="display:grid;grid-template-columns:1.7fr 1fr;gap:1rem;flex:1;min-height:0"><div class="fill" id="spc" style="min-height:8rem"></div><div style="display:flex;flex-direction:column;min-height:0"><div class="xs dim" style="letter-spacing:.12em;margin-bottom:.3rem;display:flex;align-items:center;gap:.4rem;justify-content:space-between" title="average per ${rlab()}, from the last ${spm} month${spm === 1 ? '' : 's'}"><span>Ø / ${rlab().toUpperCase()} · ${A(t12 / spd)}</span>${rseg('spRate')}</div><div style="overflow:auto">${rows}</div></div></div>`, { style: 'flex:3', heat: heatSpend });
   }
   function flowRaw(d, from, to) { const f = d.flows, cut = a => a.slice(from || 0, to || undefined); return { axis: cut(f.months), kind: 'flow', series: [{ n: 'Income', c: '#6fbf95', v: cut(f.income), type: 'bar', flow: true }, { n: 'Expenses', c: '#d98338', v: cut(f.expense), type: 'bar', flow: true }, { n: 'Saved (income − expenses)', c: '#22aecf', v: cut(f.savings), type: 'line', flow: true, fixed: true }] }; }
   function pFlow(d) {
@@ -394,9 +394,9 @@
   function pTop(d) {
     const f = d.flows; if (!f || !f.top_spenders) return panel('pTop', 'Top pay', '', '<div class="empty">No bookings.</div>', { style: 'flex:3' });
     const per = S.topPer || 'y1', list = (f.top_spenders[per] || []).slice(0, 14), mx = Math.max(1, ...list.map(x => x.v)), tot = per === 'y1' ? f.expense.slice(-13, -1).reduce((a, b) => a + b, 0) : f.expense.reduce((a, b) => a + b, 0);
-    POST.push(() => { $$('#pTop .tr[data-m]').forEach(r => r.onclick = () => openMerchant(list[+r.dataset.m])); $$('#pTop [data-p]').forEach(b => b.onclick = e => { e.stopPropagation(); S.topPer = b.dataset.p; renderAll(); }); });
+    POST.push(() => { $$('#pTop .tr[data-m]').forEach(r => r.onclick = () => openMerchant(list[+r.dataset.m])); $$('#pTop [data-p]').forEach(b => b.onclick = e => { e.stopPropagation(); S.topPer = b.dataset.p; renderAll(); }); $$('#pTop [data-rec]').forEach(b => b.onclick = e => { e.stopPropagation(); openRecurring(); }); });
     const rows = list.map((m, i) => `<div class="tr" data-m="${i}" style="grid-template-columns:1rem 1.9rem minmax(0,1.5fr) 4.6rem minmax(0,.9fr) 2.4rem"><span class="dim xs">${i + 1}</span>${logoFor(m.n)}<span class="nm"><span class="t">${esc(m.n)}<small>${esc(m.cat)} · ${m.tx}×</small></span></span><span class="r wh">${A(m.v)}</span><span><span class="bar"><i style="width:${m.v / mx * 100}%"></i></span></span><span class="r dim xs">${(m.v / (tot || 1) * 100).toFixed(1).replace('.', ',')}%</span></div>`).join('');
-    return panel('pTop', 'Top pay <b>//</b> where your money goes', d.mode === 'demo' ? badge('demo', 'Demo') : srcBadge('gls', d), `<div style="display:flex;gap:.4rem;margin-bottom:.35rem"><span class="xs dim" style="margin-left:auto;align-self:center">${per === 'y1' ? '12 m' : 'since ' + mlab(f.months[0])} total spend ${A(tot)}</span></div><div class="tbl fill" style="overflow:auto">${rows}</div><div class="xs dim" style="margin-top:.3rem">Click a company for its monthly history. Internal transfers and investments are not counted.</div>`, { style: 'flex:3.3', heat: heatTop, pre: `<button data-p="y1" class="${per === 'y1' ? 'on' : ''}">Last 12 months</button><button data-p="all" class="${per === 'all' ? 'on' : ''}">All time</button>` });
+    return panel('pTop', 'Top pay <b>//</b> where your money goes', d.mode === 'demo' ? badge('demo', 'Demo') : srcBadge('gls', d), `<div style="display:flex;gap:.4rem;margin-bottom:.35rem"><span class="xs dim" style="margin-left:auto;align-self:center">${per === 'y1' ? '12 m' : 'since ' + mlab(f.months[0])} total spend ${A(tot)}</span></div><div class="tbl fill" style="overflow:auto">${rows}</div><div class="xs dim" style="margin-top:.3rem">Click a company for its monthly history. Internal transfers and investments are not counted.</div>`, { style: 'flex:3.3', heat: heatTop, pre: `<button data-p="y1" class="${per === 'y1' ? 'on' : ''}">Last 12 months</button><button data-p="all" class="${per === 'all' ? 'on' : ''}">All time</button><button data-rec="1" title="All payments that repeat every month: duration, total, how they are paid">Recurring</button>` });
   }
 
   /* v1.32: all GLS bookings of the last 7 days / month / year (flattened from data.gls.bookings; demo mode falls back to the recent list) */
@@ -405,7 +405,7 @@
     if (!all.length && !g.bookings_flat) all = (g.recent || []).filter(r => !kind || r.src === kind).map(r => [r.d, r.v, r.c, r.n]);
     all.sort((a, b) => String(b[0]).localeCompare(String(a[0])));
     const days = { w: 7, m: 30, y: 365 }, per0 = days[per] ? per : 'w';
-    modalShell(ttl || 'GLS bookings', d.mode === 'demo' ? badge('demo', 'Demo') : srcBadge('gls', d));
+    modalShell(ttl || 'GLS & PayPal bookings', d.mode === 'demo' ? badge('demo', 'Demo') : srcBadge('gls', d));
     const tools = $('#mtools'), body = $('#mbody');
     let sgn = 0;   /* 0 = all, 1 = credits only, -1 = deductions only */
     const draw = p => {
@@ -413,12 +413,45 @@
       const out = list.filter(r => r[1] < 0).reduce((a, r) => a + r[1], 0), inn = list.filter(r => r[1] > 0).reduce((a, r) => a + r[1], 0);
       tools.innerHTML = [['w', 'Last 7 days'], ['m', 'Last month'], ['y', 'Last year']].map(([k, t]) => `<button data-p="${k}" class="${p === k ? 'on' : ''}">${t}</button>`).join('') + '<span class="sep"></span>' + [[0, 'All'], [1, 'Credits'], [-1, 'Deductions']].map(([k, t]) => `<button data-s="${k}" class="${sgn === k ? 'on' : ''}">${t}</button>`).join('');
       $$('#mtools button').forEach(b => b.onclick = () => { if (b.dataset.s != null) sgn = +b.dataset.s; draw(b.dataset.p || p); });
-      const rows = list.slice(0, 500).map(r => `<div class="tr" style="grid-template-columns:4.5rem minmax(0,1fr) auto"><span class="dim xs">${dshort(r[0])}</span><span class="nm"><span class="t">${esc(r[3])}<small>${esc(r[2] || '')}</small></span></span><span class="r ${r[1] < 0 ? '' : 'pos'}">${A(r[1])}</span></div>`).join('') || '<div class="empty">No bookings in this time.</div>';
+      const rows = list.slice(0, 500).map(r => `<div class="tr bk" data-n="${esc(r[3])}" title="Click for everything with ${esc(r[3])}" style="grid-template-columns:4.5rem minmax(0,1fr) auto;cursor:pointer"><span class="dim xs">${dshort(r[0])}</span><span class="nm"><span class="t">${esc(r[3])}<small>${esc(r[2] || '')}</small></span></span><span class="r ${r[1] < 0 ? '' : 'pos'}">${A(r[1])}</span></div>`).join('') || '<div class="empty">No bookings in this time.</div>';
       body.innerHTML = `<div class="stats"><div>Bookings<b>${list.length}</b></div><div>Out<b>${A(Math.abs(out))}</b></div><div>In<b>${A(inn)}</b></div><div>Net<b class="${cl(out + inn)}">${A(out + inn)}</b></div></div><div class="tbl" style="max-height:65vh;overflow:auto">${rows}</div>${list.length > 500 ? `<p class="xs dim">Newest 500 of ${list.length} shown.</p>` : ''}`;
     };
+    body.onclick = e => { const r = e.target.closest('.tr.bk'); if (r) openEntity(r.dataset.n); };      /* v1.39: click a booking -> the same pop-up as in Top pay */
     draw(per0);
   }
-  const seeBtn = '<button class="hmb" data-seebk title="All GLS bookings: last 7 days / month / year">See bookings</button>';
+  /* v1.39: Recurring pop-up of the Top-pay box: every payment that repeats monthly, with duration, total paid, how it is paid and its status */
+  function openRecurring() {
+    const d = S.D, g = d.gls || {}; let all = (g.recurring_list || []).slice(), flt = 'active', sortK = 'amount';
+    if (!all.length && d.mode === 'demo') all = [{ n: 'Demo Rent', cat: 'Housing & Utilities', amount: 950, median: 950, lo: 950, hi: 950, first: '2022-01-03', last: '2026-11-03', months: 59, count: 59, total: 56050, kind: 'Standing order', auto: true, active: true, next: '2026-12-03' }, { n: 'Demo Streaming', cat: 'Subscriptions & Digital', amount: 12.99, median: 12.99, lo: 9.99, hi: 12.99, first: '2023-02-10', last: '2026-11-10', months: 46, count: 46, total: 520, kind: 'Direct debit', auto: true, active: true, next: '2026-12-10' }];
+    modalShell('Recurring monthly payments', d.mode === 'demo' ? badge('demo', 'Demo') : srcBadge('gls', d), 'wide');
+    const tools = $('#mtools'), body = $('#mbody'); const mdl = $('#mdl'); if (mdl) mdl.style.width = 'min(98vw,86rem)';
+    const lab = { active: 'Running', ended: 'Ended', all: 'All' }, dm = iso => iso ? dfull(iso) : '–';
+    const yrs = m => m >= 12 ? Math.floor(m / 12) + ' y ' + (m % 12 ? (m % 12) + ' m' : '') : m + ' m';
+    const draw = () => {
+      const run = all.filter(r => r.active), list = all.filter(r => flt === 'all' || (flt === 'active') === r.active).sort((a, b) => sortK === 'total' ? b.total - a.total : sortK === 'months' ? b.months - a.months : sortK === 'name' ? a.n.localeCompare(b.n) : b.amount - a.amount);
+      const mo = run.reduce((a, r) => a + r.amount, 0), auto = run.filter(r => r.auto).reduce((a, r) => a + r.amount, 0), tot = all.reduce((a, r) => a + r.total, 0);
+      tools.innerHTML = Object.keys(lab).map(k => `<button data-f="${k}" class="${flt === k ? 'on' : ''}">${lab[k]} (${k === 'all' ? all.length : all.filter(r => (k === 'active') === r.active).length})</button>`).join('') + '<span class="sep"></span>' + [['amount', 'Per month'], ['total', 'Total paid'], ['months', 'Duration'], ['name', 'Name']].map(([k, t]) => `<button data-o="${k}" class="${sortK === k ? 'on' : ''}">${t}</button>`).join('');
+      $$('#mtools button').forEach(b => b.onclick = () => { if (b.dataset.f) flt = b.dataset.f; if (b.dataset.o) sortK = b.dataset.o; draw(); });
+      const rows = list.map(r => `<div class="tr rcr" data-n="${esc(r.n)}" title="Click for the booking history" style="grid-template-columns:2rem minmax(0,1.6fr) minmax(0,1fr) 5.5rem 6.2rem 4.6rem 3rem 5.6rem 6.2rem 7rem;cursor:pointer;align-items:center"><span>${logoFor(r.n)}</span><span class="nm"><span class="t">${esc(r.n)}<small>${esc(r.kind)}${r.auto ? ' · automatic' : ''}</small></span></span><span class="dim xs">${esc(r.cat || '')}</span><span class="r wh">${A(r.amount)}${r.lo !== r.hi ? `<small class="dim" style="display:block" title="lowest – highest booking">${nf0.format(Math.round(r.lo))}–${nf0.format(Math.round(r.hi))} €</small>` : ''}</span><span class="r xs">${dm(r.first)}<small class="dim" style="display:block">to ${dm(r.last)}</small></span><span class="r">${yrs(r.months)}</span><span class="r dim">${r.count}×</span><span class="r wh">${A(r.total)}</span><span class="r ${r.auto ? 'pos' : 'dim'}">${r.auto ? '● auto' : 'manual'}</span><span class="r ${r.active ? 'pos' : 'dim'}">${r.active ? 'running' + (r.next ? '<small class="dim" style="display:block">next ≈ ' + dm(r.next) + '</small>' : '') : 'ended'}</span></div>`).join('') || '<div class="empty">No recurring payments found.</div>';
+      const head = `<div class="tr th" style="grid-template-columns:2rem minmax(0,1.6fr) minmax(0,1fr) 5.5rem 6.2rem 4.6rem 3rem 5.6rem 6.2rem 7rem"><span></span><span>Payee</span><span>Category</span><span class="r">Per month</span><span class="r">Period</span><span class="r">Duration</span><span class="r">Count</span><span class="r">Total paid</span><span class="r">Payment</span><span class="r">Status</span></div>`;
+      body.innerHTML = `<div class="stats"><div>Running now<b>${run.length}</b></div><div>Per month<b>${A(mo)}</b></div><div>Per year<b>${A(mo * 12)}</b></div><div>Of it automatic<b>${A(auto)}</b><small class="dim"> ${mo ? Math.round(auto / mo * 100) : 0} %</small></div><div>Paid in total (all)<b>${A(tot)}</b></div></div><div class="tbl" style="max-height:62vh;overflow:auto">${head}${rows}</div><p class="xs dim">A payment counts as monthly when it was booked about every month at least three times. "Automatic" = direct debit or standing order; card and transfers are manual. Ended = nothing booked for 45 days. Click a row for its history.</p>`;
+      $$('#mbody .tr.rcr').forEach(x => x.onclick = () => openEntity(x.dataset.n));
+    };
+    draw();
+  }
+  /* v1.39: the Top-pay pop-up for any company / person: from the Top-pay list when it is there, else built from the bookings of the last year */
+  function openEntity(name) {
+    const d = S.D, f = d.flows || {}, g = d.gls || {}, ts = f.top_spenders || {};
+    let m = [].concat(ts.all || [], ts.y1 || []).find(x => x.n === name);
+    if (!m) {
+      const list = (g.bookings_flat || []).filter(r => r[3] === name), idx = {}; (f.months || []).forEach((x, i) => idx[x] = i);
+      const ser = (f.months || []).map(() => 0); let v = 0; const cc = {};
+      list.forEach(r => { if (r[1] < 0) { v += -r[1]; const i = idx[String(r[0]).slice(0, 7)]; if (i != null) ser[i] += -r[1]; } cc[r[2] || '–'] = (cc[r[2] || '–'] || 0) + 1; });
+      m = { n: name, cat: Object.keys(cc).sort((a, b) => cc[b] - cc[a])[0] || '–', v, tx: list.length, m: ser };
+    }
+    openMerchant(m);
+  }
+  const seeBtn = '<button class="hmb" data-seebk title="All GLS and PayPal bookings: last 7 days / month / year">See bookings</button>';
   /* history with one company: every booking we have for that name (data.gls.bookings; demo mode falls back to the recent list) */
   function openBookings(name) {
     const d = S.D, g = d.gls || {}, list = ((g.bookings || {})[name] || (g.recent || []).filter(r => r.n === name).map(r => [r.d, r.v, r.c])).slice().sort((a, b) => String(b[0]).localeCompare(String(a[0])));
@@ -585,7 +618,7 @@
   function safeUrl(u) { return /^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : ''; }
   function aptSources(ap) {
     const l = (ap.sources && ap.sources.length) ? ap.sources : [{ label: ap.benchmark_name, url: ap.benchmark_source }]; if (ap.benchmark2_source && !(ap.sources || []).length) l.push({ label: ap.benchmark2_name, url: ap.benchmark2_source });
-    return l.filter(x => safeUrl(x.url)).map(x => `<a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">${esc(x.label)} ↗</a>`).join(' · ');
+    return (ap.valuation_note ? `<div class="xs dim" style="margin-bottom:.3rem">${esc(ap.valuation_note)}</div>` : '') + l.filter(x => safeUrl(x.url)).map(x => `<a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">${esc(x.label)} ↗</a>`).join(' · ');
   }
   /* ================================================== network world map (same look as the Jarvis HUD: dotted land, arcs with particles, ripples, pulsing home point)
      Shows ONLY the connections WealthView itself started (netlog.py): host, place and how often - never any content. */
@@ -769,16 +802,22 @@
   }
   /* FIFO: open lots from the dated buys; whatever part of today's quantity they do not explain is "earlier purchases" */
   function lotCalc(p, tr) {
-    const now = p.price_live || p.price || 0, lots = []; let sold = 0;
-    tr.forEach(t => { if (t.side === 'buy') lots.push({ t: t.t, d: t.d, qty: t.qty, rem: t.qty, price: t.price, cost: t.amount }); else sold += t.qty; });
-    lots.sort((a, b) => a.t - b.t); let s = sold; lots.forEach(l => { const k = Math.min(l.rem, s); l.rem -= k; s -= k; });
+    const now = p.price_live || p.price || 0, lots = [], sellRows = [];
+    /* v1.39: first in, first out in date order: every sell takes the oldest lots bought BEFORE it, so each sell gets its own cost, gain and holding time */
+    tr.slice().sort((a, b) => a.t - b.t || (a.side === 'buy' ? -1 : 1)).forEach(t => {
+      if (t.side === 'buy') { lots.push({ t: t.t, d: t.d, qty: t.qty, rem: t.qty, price: t.price, cost: t.amount }); return; }
+      let need = t.qty, cost = 0, dsum = 0, got = 0;
+      for (const l of lots) { if (need <= 1e-9) break; if (l.rem <= 1e-9) continue; const k = Math.min(l.rem, need), c = l.cost * k / l.qty; cost += c; dsum += (t.t - l.t) / 864e5 * c; got += k; l.rem -= k; need -= k; }
+      const known = got > 1e-9 && need <= 0.5, held = known && cost > 0 ? dsum / cost : null, g = known ? t.amount - cost : null;
+      sellRows.push(Object.assign({}, t, { cost: known ? cost : null, g, gp: known && cost ? g / cost * 100 : null, held, pa: held != null && held >= 90 && cost > 0 && t.amount > 0 ? (Math.pow(t.amount / cost, 365 / held) - 1) * 100 : null }));
+    });
     const open = lots.filter(l => l.rem > 1e-6).map(l => { const cost = l.cost * l.rem / l.qty, val = l.rem * now, days = (Date.now() - l.t) / 864e5, g = val - cost, gp = cost ? g / cost * 100 : null;
       return Object.assign({}, l, { cost, val, g, gp, days, pa: days >= 90 && cost > 0 && val > 0 ? (Math.pow(val / cost, 365 / days) - 1) * 100 : null }); });
     const kq = open.reduce((a, l) => a + l.rem, 0), kc = open.reduce((a, l) => a + l.cost, 0), uq = (p.qty || 0) - kq;
     const early = uq > 0.5 ? { qty: uq, cost: p.isCoin ? null : Math.max(0, (p.cost || 0) - kc), val: uq * now } : null; if (early) { early.g = early.cost == null ? null : early.val - early.cost; early.gp = early.cost ? early.g / early.cost * 100 : null; }
     // money-weighted annual return (IRR) of the dated lots only
     let irr = null; if (open.length) { const cf = open.map(l => [l.t, -l.cost]).concat([[Date.now(), open.reduce((a, l) => a + l.val, 0)]]), npv = r => cf.reduce((a, [t, v]) => a + v / Math.pow(1 + r, (t - cf[0][0]) / 864e5 / 365), 0); let lo = -.95, hi = 20; if (npv(lo) * npv(hi) < 0) { for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (npv(lo) * npv(m) <= 0) hi = m; else lo = m; } irr = (lo + hi) / 2 * 100; } }
-    return { open, early, irr, mismatch: uq < -0.5, sells: tr.filter(t => t.side === 'sell'), kq, kc };
+    return { open, early, irr, mismatch: uq < -0.5, sells: sellRows, kq, kc };
   }
   function posChart(el, o) {
     const W = el.clientWidth, H = el.clientHeight; if (W < 80 || H < 60) return;
@@ -926,7 +965,7 @@
     let body = ''; if (small.length > 1) { const q = small.reduce((a, l) => a + l.rem, 0), c = small.reduce((a, l) => a + l.cost, 0), v = small.reduce((a, l) => a + l.val, 0); body += row('<span class="dim">' + small.length + ' small purchases (each under ' + nf0.format(o.min) + ' €, e.g. rewards)</span>', 'Buy', qf(p, q), q ? nf2.format(c / q) + ' € <span class="dim">Ø</span>' : '–', A(c), A(v), v - c, c ? (v / c - 1) * 100 : null, 'Ø ' + Math.round(small.reduce((a, l) => a + l.days * l.cost, 0) / (c || 1)) + ' d', null); } else bigL.splice(0, 0, ...small);
     body += bigL.map(l => row(dfull(l.d), 'Buy', qf(p, l.rem) + (l.rem < l.qty - (p.isCoin ? 1e-9 : .5) ? ' <span class="dim">of ' + qf(p, l.qty) + '</span>' : ''), nf2.format(l.price) + ' €', A(l.cost), A(l.val), l.g, l.gp, Math.round(l.days) + ' d', l.pa)).join('');
     if (lc.early) body += row((p.isCoin ? '<span class="dim">received earlier / no dated purchase</span>' : '<span class="dim">before ' + dfull(d.depot.trades_from || '') + ' / not in bookings</span>'), 'Buy', qf(p, lc.early.qty), lc.early.qty && lc.early.cost != null ? nf2.format(lc.early.cost / lc.early.qty) + ' € <span class="dim">Ø</span>' : '–', A(lc.early.cost), A(lc.early.val), lc.early.g, lc.early.gp, '–', null);
-    body += lc.sells.map(s => `<tr><td>${dfull(s.d)}</td><td>Sell</td><td>${qf(p, s.qty)}</td><td>${nf2.format(s.price)} €</td><td colspan="2" class="dim">proceeds ${A(s.amount)}</td><td colspan="4" class="dim"></td></tr>`).join('');
+    body += lc.sells.map(s => row(dfull(s.d), 'Sell', qf(p, s.qty), nf2.format(s.price) + ' €', s.cost == null ? '<span class="dim">–</span>' : A(s.cost), '<span class="dim">proceeds ' + A(s.amount) + '</span>', s.g, s.gp, s.held == null ? '–' : Math.round(s.held) + ' d', s.pa)).join('');
     const tot = row('<b>Total</b>', '', qf(p, p.qty || 0), p.qty && p.cost != null ? nf2.format(p.cost / p.qty) + ' € <span class="dim">Ø</span>' : '–', A(p.cost), A(p.value), p.gain, p.gain_pct, lc.open.length ? 'Ø ' + Math.round(lc.open.reduce((a, l) => a + l.days * l.cost, 0) / (lc.kc || 1)) + ' d' : '–', lc.irr);
     const be = p.qty && p.cost != null ? p.cost / p.qty : null, dist = be ? (now / be - 1) * 100 : null;
     const nodata = !lc.open.length && !tr.length;
@@ -1169,14 +1208,20 @@
     } catch (e) { console.error(e); if (st) st.textContent = 'RECALCULATION FAILED - press Refresh data'; return false; }
   }
   async function loadReal(refresh, first) {
-    modalShell('Loading your real numbers', ''); $('#mbody').innerHTML = `<div class="sm" style="padding:2rem 0;text-align:center"><span class="spinner"></span><span id="ldm">${refresh ? 'Re-reading your files, quotes and Coinbase… (20–40 s)' : 'Loading…'}</span></div>`;
+    modalShell('Loading your real numbers', '');
+    /* v1.39: the refresh shows what it is doing right now (stage, file, new / skipped files) in a live progress bar */
+    $('#mbody').innerHTML = refresh ? `<div class="sm" style="padding:1.4rem 0"><div style="display:flex;justify-content:space-between;letter-spacing:.12em" class="xs dim"><span id="rpStage">STARTING …</span><span id="rpPct">0 %</span></div><div style="height:.7rem;border:1px solid rgba(60,190,235,.4);margin:.4rem 0;background:rgba(0,16,26,.6)"><i id="rpBar" style="display:block;height:100%;width:2%;background:linear-gradient(90deg,#19d3ff,#5fe3a0);transition:width .35s"></i></div><div id="rpDetail" class="wh" style="min-height:1.3rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"> </div><div id="rpFiles" class="xs dim" style="margin-top:.3rem"></div><div class="xs dim" style="margin-top:.8rem">Only new or changed files are read; files you already imported are skipped.</div></div>` : `<div class="sm" style="padding:2rem 0;text-align:center"><span class="spinner"></span><span id="ldm">Loading…</span></div>`;
+    let rpTimer = null;
+    const rpPoll = async () => { try { const p = await api('/api/refresh/progress'); if (!p || !p.n || !$('#rpBar')) return; const st = Math.min(1, ((p.i || 0) + (p.files ? Math.min(1, (p.seen || 0) / p.files) * .6 : 0)) / p.n), pc = p.running ? Math.min(98, Math.round(st * 100)) : 100;
+      $('#rpBar').style.width = Math.max(2, pc) + '%'; $('#rpPct').textContent = pc + ' %'; $('#rpStage').textContent = ((p.i || 0) + 1 > p.n ? p.n : (p.i || 0) + 1) + ' / ' + p.n + ' · ' + String(p.stage || '').toUpperCase(); $('#rpDetail').textContent = p.detail || ' ';
+      $('#rpFiles').textContent = p.files ? `Files: ${p.seen || 0} of ${p.files} checked · ${p.new || 0} new read · ${p.skipped || 0} skipped (already analysed)` : ''; } catch (e) { /* progress is optional */ } };
     try {
-      if (refresh) { const r = await api('/api/refresh', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"force_bank":true}' }); if (!r.ok) { $('#ldm').textContent = 'Refresh problem: ' + (r.log || '') + ' (showing the last data if available)'; await new Promise(z => setTimeout(z, 1500)); } }
+      if (refresh) { rpTimer = setInterval(rpPoll, 500); const r = await api('/api/refresh', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"force_bank":true}' }); clearInterval(rpTimer); rpTimer = null; await rpPoll(); if (!r.ok) { $('#rpDetail').textContent = 'Refresh problem: ' + (r.log || '') + ' (showing the last data if available)'; await new Promise(z => setTimeout(z, 1800)); } }
       const d = await api('/api/real'); if (d.error) throw new Error(d.error);
       try { const lg = await api('/api/src_logos'); if (lg && !lg.error) window.SRC_LOGOS = lg; } catch (e) { /* logos are optional: missing ones are fetched one by one */ }
       try { const pr = await api('/api/profile'); if (pr && !pr.error) S.profile = pr; } catch (e) { if (e.locked) throw e; /* no profile: the legacy layout stays */ }
       S.D = d; S.lastGen = d.generated; S.mode = 'real'; S.liveAt = null; closeModal(); renderAll(); mapPoll(); playIntro(refresh ? 1.6 : (first ? 1 : 1.3)); setTimeout(logoCheck, 300);
-    } catch (e) { if (e.locked) { closeModal(); toDemo(); lockModal(); return; } $('#mbody').innerHTML = `<div class="or sm" style="padding:1rem">Could not load real data: ${esc(e.message)}<br><br><button id="bkSetup">Open setup</button> <button id="bk">Back to demo</button></div>`; $('#bk').onclick = () => { closeModal(); toDemo(); }; $('#bkSetup').onclick = () => { openSetup(); }; }
+    } catch (e) { if (rpTimer) clearInterval(rpTimer); if (e.locked) { closeModal(); toDemo(); lockModal(); return; } $('#mbody').innerHTML = `<div class="or sm" style="padding:1rem">Could not load real data: ${esc(e.message)}<br><br><button id="bkSetup">Open setup</button> <button id="bk">Back to demo</button></div>`; $('#bk').onclick = () => { closeModal(); toDemo(); }; $('#bkSetup').onclick = () => { openSetup(); }; }
   }
   function openSetup() { if (window.WVS) { window.WVS.open(); } else { console.error('WealthView: setup.js did not load - Open setup is unavailable'); const st = $('#stat'); if (st) st.textContent = 'SETUP UNAVAILABLE - reinstall or check setup.js'; } }
   function toDemo() { S.mode = 'demo'; S.profile = null; S.D = S.DEMO; renderAll(); mapPoll(); }
@@ -1214,6 +1259,6 @@
     let TIER = tierKey(), TIER_T = null;
     window.addEventListener('resize', () => { clearTimeout(TIER_T); TIER_T = setTimeout(() => { const k = tierKey(); if (k !== TIER) { TIER = k; if (S.D && !$('#modal').classList.contains('on')) { try { renderAll(); } catch (e) { } } } }, 250); });
   }
-  window.WV = { wfgLayout, pSrc, pAlt, S, panel, infoModal, modalShell, TS, A, eur, pct, cl, esc, badge, srcBadge, logo, renderAll, POST, $, $$, kfmt, openMerchant, openBookings, openTS, api, server, PAL, GREY, MON, redrawFlowBox, closeModal, reloadData, loadReal, lockInput, lockModal, loadWatch };
+  window.WV = { wfgLayout, pSrc, pAlt, S, panel, infoModal, modalShell, TS, A, eur, pct, cl, esc, badge, srcBadge, logo, renderAll, POST, $, $$, kfmt, openMerchant, openEntity, openCat, openBookings, openTS, api, server, PAL, GREY, MON, redrawFlowBox, closeModal, reloadData, loadReal, lockInput, lockModal, loadWatch };
   window.addEventListener('DOMContentLoaded', init);
 })();

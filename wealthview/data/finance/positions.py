@@ -112,6 +112,39 @@ def depot_totals(depot: Depot) -> None:
     pos.sort(key=lambda x: -x["value"])
 
 
+def apply_lot_cost(depot: Depot) -> None:
+    """v1.39: the cost of what you hold TODAY, from the dated buys (first in, first out). Past sales never change it: some bank answers
+    net sale proceeds into the cost of the units still held, which made P/L too good. Only used when the open lots explain the whole quantity."""
+    changed = False
+    for p in depot["positions"]:
+        trades = sorted(p.get("trades") or [], key=lambda t: t["d"])
+        if not trades or not p.get("qty") or not p.get("value"):      # nothing held, or a discontinued fund with value 0: no P/L
+            continue
+        lots_: list[list[float]] = []       # [units left, cost left]
+        for t in trades:
+            if t["side"] == "buy":
+                lots_.append([t["qty"], t["amount"]])
+                continue
+            need = t["qty"]
+            while need > 1e-9 and lots_:
+                q, c = lots_[0]
+                k = min(q, need)
+                lots_[0] = [q - k, c * (q - k) / q if q else 0.0]
+                need -= k
+                if lots_[0][0] <= 1e-9:
+                    lots_.pop(0)
+        if abs(sum(q for q, _ in lots_) - p["qty"]) > 0.5:
+            continue
+        cost = round2(sum(c for _, c in lots_))
+        if cost and p.get("cost") != cost:
+            p["cost"] = cost
+            p["gain"] = round2(p["value"] - cost)
+            p["gain_pct"] = round2((p["value"] / cost - 1) * 100)
+            changed = True
+    if changed:
+        depot_totals(depot)
+
+
 def _add_history(p: DepotPosition, g: dict[str, Any] | None) -> None:
     """monthly price history of one position (p["hist"]); a flat line at the snapshot price when there is none"""
     p["hist"] = None

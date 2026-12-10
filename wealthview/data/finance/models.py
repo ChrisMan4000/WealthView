@@ -55,6 +55,20 @@ def apartment_model() -> Apartment:
         b2 = ap["benchmark2"]
         base2 = interp_price(b2, pm)
         out["series2"] = [None if m < pm else round(ap["purchase_price"] * interp_price(b2, m) / base2, 0) for m in axis()]
+        # v1.39: more than one data source: the estimate is the weighted blend of the local (district) index and the city-wide index;
+        # the city-wide series ends earlier, so its weight is small (config apartment.blend_local, default 0.75)
+        w = min(1.0, max(0.0, float(ap.get("blend_local", 0.75))))
+        series = [None if a is None or b is None else round(a * w + b * (1 - w), 0) for a, b in zip(series, out["series2"])]
+        now_est = series[-1] or now_est
+    # v1.39: the price you paid already holds what makes this flat special (type, floor, balconies, size): the estimate follows the
+    # market from YOUR price, so that premium stays. It is shown against the local average of the purchase month.
+    local_pm = interp_price(ap["benchmark"], pm)
+    out["premium_vs_local_pct"] = round2((ap["purchase_price"] / ap["sqm"] / local_pm - 1) * 100)
+    f = ap.get("features") or {}
+    if f:
+        out["valuation_note"] = (f"Estimate = your purchase price moved with the market (blend of the local and city-wide indices). "
+                                 f"You paid {out['premium_vs_local_pct']:+.0f}% vs the local average per sqm ({f.get('kind', 'flat')}, floor {f.get('floor', '?')}, "
+                                 f"{f.get('balconies', 0)} balconies, {f.get('condition', 'normal')} condition, {f.get('occupancy', 'owner-occupied')}); that premium is kept.")
     out["series"] = series
     out["estimate"] = now_est
     out["purchase_per_sqm"] = round2(ap["purchase_price"] / ap["sqm"])
