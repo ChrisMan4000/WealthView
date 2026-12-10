@@ -115,6 +115,52 @@ def _recurring_costs(rows: list[BookingRow], own: OwnAccounts) -> list[Recurring
     return recurring[:12]
 
 
+def _pay_kind(typ: str, kind: str) -> str:
+    t = (typ or "").lower()
+    if t.startswith("dauerauftrag"):
+        return "Standing order"
+    if "lastschrift" in t:
+        return "Direct debit"
+    if "karte" in t or kind == "card":
+        return "Card"
+    return "Transfer"
+
+
+def _recurring_list(rows: list[BookingRow], own: OwnAccounts) -> list[dict[str, Any]]:
+    """v1.39: every payment that repeats about monthly (3+ bookings, median gap 25-35 days, most gaps 24-38 days) with its duration,
+    amounts, total paid, how it is paid (auto = direct debit / standing order) and whether it is still running. Whole history."""
+    groups: dict[str, list[BookingRow]] = defaultdict(list)
+    for r in rows:
+        if r["amount"] < 0 and not own.internal(r) and not own.card_settlement(r) and (r["typ"] or "").lower() != "abschluss" and "wertpapier" not in (r["purpose"] or "").lower():
+            groups[booking_label(r)[:40]].append(r)
+    out: list[dict[str, Any]] = []
+    day0 = today()
+    for label, rs in groups.items():
+        rs.sort(key=lambda x: x["date"])
+        months = sorted({month_key(x["date"]) for x in rs})
+        if len(rs) < 3 or len(months) < 3:
+            continue
+        gaps = [(b["date"] - a["date"]).days for a, b in zip(rs, rs[1:]) if (b["date"] - a["date"]).days > 3]
+        if len(gaps) < 2:
+            continue
+        gs = sorted(gaps)
+        med = gs[len(gs) // 2]
+        share = sum(1 for g in gaps if 24 <= g <= 38) / len(gaps)
+        if not 25 <= med <= 35 or share < 0.6:
+            continue
+        amts = sorted(abs(x["amount"]) for x in rs)
+        last = rs[-1]
+        kinds = [_pay_kind(x["typ"], x["kind"]) for x in rs]
+        pk = max(set(kinds), key=kinds.count)
+        active = (day0 - last["date"]).days <= 45
+        span = (last["date"].year - rs[0]["date"].year) * 12 + last["date"].month - rs[0]["date"].month + 1
+        out.append(dict(n=label, cat=classify(last), amount=round2(abs(last["amount"])), median=round2(amts[len(amts) // 2]), lo=round2(amts[0]), hi=round2(amts[-1]),
+                        first=iso(rs[0]["date"]), last=iso(last["date"]), months=span, count=len(rs), total=round2(sum(amts)), kind=pk, auto=pk in ("Direct debit", "Standing order"),
+                        active=active, next=iso(last["date"] + dt.timedelta(days=med)) if active else None))
+    out.sort(key=lambda x: (not x["active"], -x["amount"]))
+    return out
+
+
 def month_end_balances(rows: list[BookingRow], months: list[str], kinds: tuple[Kind, ...]) -> BalanceHistory:
     """{'months': months, kind: [balance at each month end, carried forward when a month has no booking]}"""
     out = BalanceHistory(months=months)
@@ -161,6 +207,8 @@ def build_gls_block(rows: list[BookingRow]) -> GlsBlock | None:
     fl = _monthly_flow(rows, own)
     categories = GlsCategories(m3=_category_totals(fl["cat_rows"], set(fl["last3"])), m12=_category_totals(fl["cat_rows"], set(fl["last12"])))
     recent, all_bookings = _recent_bookings(rows, own)
-    return GlsBlock(accounts=_gls_accounts(rows), flow=fl["flow"], categories=categories,
+    blk = GlsBlock(accounts=_gls_accounts(rows), flow=fl["flow"], categories=categories,
                 recurring=_recurring_costs(rows, own), cash_history=_cash_history(rows),
                 recent=recent, all_bookings=all_bookings, large=fl["large"][:12], last_booking=iso(rows[0]["date"]))
+    blk["recurring_list"] = _recurring_list(rows, own)       # type: ignore[typeddict-unknown-key]
+    return blk

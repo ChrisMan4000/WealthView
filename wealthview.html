@@ -230,7 +230,9 @@ svg text{font-family:Consolas,"Cascadia Mono",monospace}
  #modal{padding:.5rem}
  /* v1.22: the position pop-ups get the width they need (chart, score and news side by side, every table column visible) */
  .modal:has(.pp.ppos){width:min(98vw,max(64vw,96rem))}
- .pp.ppos .chartbox{height:clamp(12rem,36vh,24rem)}
+ .pp.ppos .chartbox{height:auto;flex:1 1 auto;min-height:clamp(12rem,36vh,24rem)}
+ .pp.ppos .top2{align-items:stretch}.pp.ppos .top2>div:first-child{display:flex;flex-direction:column;min-height:0}
+ .pp.ppos .chartbox svg{position:absolute;left:0;top:0}
  .col:empty{display:none} /* v1.22: a side column whose boxes moved into its neighbour (two-column screens) takes no room */
 }
 /* v1.22: wide enough for three parts side by side - chart, score, news - so the purchases below still fit on the screen without scrolling */
@@ -283,6 +285,8 @@ body.nochat #chat{display:none !important}
 #ppCalc{overflow:hidden}
 .pp .chartbox{position:relative;height:19rem;min-height:9rem;border:1px solid rgba(60,190,235,.2);background:rgba(0,16,26,.45)}
 .pp .side{display:flex;flex-direction:column;gap:.8rem;min-width:0}
+/* v1.39: the chart stretches to the height of the score + news column, so no empty space stays below it */
+.pp.ppos .chartbox{height:auto;flex:1 1 auto;min-height:clamp(12rem,36vh,24rem)}.pp.ppos .top2{align-items:stretch}.pp.ppos .top2>div:first-child{display:flex;flex-direction:column;min-height:0}.pp.ppos .chartbox svg{position:absolute;left:0;top:0}
 .pp .card{border:1px solid rgba(60,190,235,.25);background:rgba(0,20,32,.5);padding:.6rem .8rem;min-width:0}
 .pp .card h4{margin:0 0 .45rem;font-weight:400;font-size:max(var(--minfs,0px),.62rem);letter-spacing:.18em;color:var(--or);text-transform:uppercase}
 .pp .score{display:flex;align-items:center;gap:.9rem}

@@ -2,6 +2,15 @@
 
 The version number lives in one file, `version.js`, and is shown in the dashboard header, browser tab, intro, lock window and installer.
 
+## v1.39 (2026-12-10)
+- **Groceries in the database.** Online grocery orders (Knuspr export), their items, products and product pictures are stored in the local database. About 200 shop categories are grouped into 11 plain groups; the donut and heatmap fill the whole box. The demo has a Groceries button with real product photos and invented orders.
+- **Recurring payments.** Top pay has a Recurring button: every monthly payment with its duration, total paid, how it is paid and its status.
+- **Recent bookings** read "GLS & PayPal bookings"; a PayPal payment and the bank debit that paid it are one line, and a click opens the company pop-up.
+- **Refresh with progress.** Refresh reads only new files, skips known ones and shows a live progress bar (stage, file, new / skipped).
+- **Securities.** Pop-up charts use the free space, news shows 6 items, sell rows show gain, gain % and holding time (first in, first out); P/L counts only units you hold now.
+- **Unusual bookings** find and remove double bank-sync bookings. **Over time** always shows the long history; the **Cash flow** pop-up is clickable.
+- **Real estate.** The estimate blends a local and a city-wide price index (`apartment.blend_local`) and starts from your real purchase price, so the premium you paid is kept; a note under the value explains it.
+
 ## v1.38 (2026-12-05)
 - **Files are recognised by what is in them.** Bank, card, PayPal and depot exports no longer need a fixed file name; xlsx and JSON are read too.
 - **Recent bookings** show bank, card and PayPal together. A PayPal payment and the bank debit that paid it appear once.
