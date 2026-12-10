@@ -23,6 +23,19 @@
       recurring: { ready: true, now: 1450, ago: 1310, n: 14, creep: [{ n: 'Streaming (demo)', was: 12.99, now: 15.99, pct: 23 }], new: [] }, digest: [] };
   }
 
+  /* v1.39: the Over time chart always shows the LONG history: the monthly back-cast of gross assets (back to the first data) followed by the real recorded days */
+  function longCurve(I) {
+    const c = I.curve || {}; if (I._lc && I._lcSrc === c) return I._lc;
+    const w = W(), D = w.S && w.S.D, ax = D && D.axis, gr = D && D.nwx && D.nwx.gross, ds = c.days || [];
+    if (!ax || !gr || !ds.length) return c;
+    const first = ds[0].slice(0, 7), days = [], gross = [];
+    ax.forEach((m, i) => { if (m < first && gr[i] != null) { days.push(m + '-28'); gross.push(gr[i]); } });
+    const n0 = days.length; if (!n0) return c;
+    ds.forEach((x, i) => { days.push(x); gross.push(c.gross[i]); });
+    const net0 = (D.nwx && D.nwx.net) || [], pre = k => Array(n0).fill(null), nets = []; ax.forEach((m, i) => { if (m < first && gr[i] != null) nets.push(net0[i] != null ? net0[i] : null); });
+    const cls0 = {}; Object.keys(c.classes || {}).forEach(k => { cls0[k] = pre(k).concat(c.classes[k]); });
+    I._lc = Object.assign({}, c, { days, gross, net: c.net ? nets.concat(c.net) : c.net, classes: c.classes ? cls0 : c.classes, longN: n0, recN: ds.length, n_days: days.length, first: days[0] }); I._lcSrc = c; return I._lc;
+  }
   /* ------------------------------------------------------------------ chart: recorded gross assets */
   function chart(c) {
     const ds = c.days || [], v = c.gross || [];
@@ -33,7 +46,7 @@
     const area = line + ` L${X(pts[pts.length - 1][0]).toFixed(1)} 78 L${X(pts[0][0]).toFixed(1)} 78 Z`;
     const dots = pts.length <= 400 ? pts.map(p => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="3" fill="transparent"><title>${ds[p[0]]}: ${nf0.format(Math.round(p[1]))} €</title></circle>`).join('') : '';
     return `<svg viewBox="0 0 600 82" preserveAspectRatio="none" style="width:100%;height:5.2rem;display:block" class="amtsvg"><path d="${area}" fill="rgba(25,211,255,.13)"/><path d="${line}" fill="none" stroke="#19d3ff" stroke-width="1.6" vector-effect="non-scaling-stroke"/>${dots}</svg>` +
-      `<div class="xs dim" style="display:flex;justify-content:space-between"><span>${ds[0]}</span><span>${ds.length} recorded days · real values</span><span>${ds[ds.length - 1]}</span></div>`;
+      `<div class="xs dim" style="display:flex;justify-content:space-between"><span>${ds[0]}</span><span>${c.longN ? 'monthly back-cast until ' + ds[c.longN].slice(8, 10) + '.' + ds[c.longN].slice(5, 7) + '.' + ds[c.longN].slice(0, 4) + ', then ' + c.recN + ' recorded days' : ds.length + ' recorded days · real values'}</span><span>${ds[ds.length - 1]}</span></div>`;
   }
 
   /* ------------------------------------------------------------------ the box */
@@ -67,7 +80,7 @@
     const box = document.getElementById('pTime'); if (!box) return;
     box.querySelectorAll('#otRange button').forEach(b => b.onclick = e => {
       e.stopPropagation(); OT.range = b.dataset.r;
-      const el = document.getElementById('otChart'); if (el) el.innerHTML = chartHtml(I.curve || {});       /* in place: no redraw of the box, so the next click lands */
+      const el = document.getElementById('otChart'); if (el) el.innerHTML = chartHtml(longCurve(I));       /* in place: no redraw of the box, so the next click lands */
       box.querySelectorAll('#otRange button').forEach(x => x.classList.toggle('on', x.dataset.r === OT.range));
     });
     box.querySelectorAll('.otc[data-card]').forEach(c => c.onclick = e => { e.stopPropagation(); openCard(c.dataset.card, I); });
@@ -76,7 +89,7 @@
 
   /* ---- big pop-up: the recorded days as a large chart */
   function openBig(I) {
-    const w = W(), c = I.curve || {}, ds = c.days || [], bdg = w.badge('live', 'Recorded by WealthView');
+    const w = W(), c = longCurve(I), ds = c.days || [], bdg = w.badge('live', 'Recorded by WealthView');
     if (ds.length < 2) { w.infoModal('Over time · your real history', '<div class="dim" style="padding:1rem">WealthView saves one real value per day. A chart appears as soon as there are two recorded days.</div>', bdg); return; }
     const M = { range: OT.range, show: 'gross', type: 'area' }, COL = ['#2a7fd4', '#19c3e8', '#ff9a3d', '#8fe6b8', '#ffd24a'];
     w.modalShell('Over time · your real history, day by day', bdg);
@@ -94,7 +107,7 @@
         series = Object.keys(c.classes || {}).map((k, j) => ({ n: k, c: COL[j % COL.length], v: idx.map(i => c.classes[k][i]), type }));
         if (stacked && (c.net || []).some(v => v != null)) series.push({ n: 'Net (gross − loan)', c: '#bcd6e2', v: idx.map(i => c.net[i]), type: 'line', fixed: true, dash: true, w: 1.3 });
       } else series = [{ n: one === 'net' ? 'Net (gross − loan)' : 'Gross assets', c: one === 'net' ? '#bcd6e2' : '#19c3e8', v: idx.map(i => (c[one] || [])[i]), type }];
-      w.TS(document.getElementById('otch'), { x, xl: i => dmy(x[i]), series, stacked, kind: 'stock' });
+      w.TS(document.getElementById('otch'), { x, xl: i => dmyy(x[i]), series, stacked, kind: 'stock' });
       const v = idx.map(i => (c[one] || [])[i]).filter(q => q != null);
       document.getElementById('otst').innerHTML = v.length ? `<div>Start<b>${w.A(v[0])}</b></div><div>Now<b>${w.A(v[v.length - 1])}</b></div><div>Change<b class="${cls(v[v.length - 1] - v[0])}"><span class="amt">${w.eur(v[v.length - 1] - v[0])}</span>${v[0] ? ' (' + sP((v[v.length - 1] / v[0] - 1) * 100) + ')' : ''}</b></div><div>Low<b>${w.A(Math.min(...v))}</b></div><div>High<b>${w.A(Math.max(...v))}</b></div><div>Days<b>${x.length}</b></div>` : '';
       document.getElementById('otlg').innerHTML = series.map(s => `<span><i style="background:${s.c}"></i>${w.esc(s.n)}</span>`).join('');
@@ -147,7 +160,7 @@
     const y = I.yoy || {}, s4 = y.ready ? card('Year over year · to ' + y.to, ['income', 'expense', 'saved'].map(k => `<div class="otr"><span>${k}</span><span>${w.A(y.now[k])} <span class="${(k === 'expense' ? -1 : 1) * (y.change_pct[k] || 0) >= 0 ? 'pos' : 'neg'} xs">${sP(y.change_pct[k])}</span></span></div>`).join(''), 'Last 12 full months against the 12 months before.') : card('Year over year', `<div class="dim xs">${w.esc(y.reason || '')}</div>`);
     w.POST.push(() => bindTime(I));
     const rng = RANGES.map(r => `<button data-r="${r[0]}" class="${OT.range === r[0] ? 'on' : ''}">${r[0]}</button>`).join('');
-    return w.panel('pTime', 'Over time <b>//</b> your real history', bd, `<div style="overflow:auto;flex:1;min-height:0"><div class="otchips">${chips}</div><div class="otrange" id="otRange">${rng}<span class="xs dim">click the box for the big chart · click a card for details</span></div><div id="otChart">${chartHtml(I.curve || {})}</div><div class="otg">${s1}${s2}${s3}${s4}</div></div>`, { cls: 'click', style: 'flex:1.9;min-height:12rem' });
+    return w.panel('pTime', 'Over time <b>//</b> your real history', bd, `<div style="overflow:auto;flex:1;min-height:0"><div class="otchips">${chips}</div><div class="otrange" id="otRange">${rng}<span class="xs dim">click the box for the big chart · click a card for details</span></div><div id="otChart">${chartHtml(longCurve(I))}</div><div class="otg">${s1}${s2}${s3}${s4}</div></div>`, { cls: 'click', style: 'flex:1.9;min-height:12rem' });
   }
 
   /* ------------------------------------------------------------------ Smart suggestions + System status */

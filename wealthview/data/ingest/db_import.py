@@ -7,7 +7,7 @@ import hashlib, json, os, re, sqlite3
 import datetime as dt
 from pathlib import Path
 
-from ...common import parsing, safenet
+from ...common import parsing, progress, safenet
 from . import sniff
 from ...common.paths import norm_path as _norm
 from ...common.types.accounts import SourceRow
@@ -390,8 +390,10 @@ def sync(conn: sqlite3.Connection, cfg: dict[str, Any]) -> SyncReport:
     csv_cfg = {_norm(p): sc for _, p, sc in _csv_files(cfg)} if sources is None else {}
     rep["errors"] += [f"{s['name']}: folder not found" for s in (_walk_sources(sources)[1] if sources is not None else [])]
     unreadable = False       # True when a file failed for a maybe-temporary reason: then the folder signature is not saved, so the next refresh tries again
+    progress.note(f"found {len(order)} files in your folders", files=len(order), seen=0, skipped=0, new=0)
     for src, p, owner in order:
         rep["seen"] += 1
+        progress.note(f"checking {p.name}", seen=rep["seen"], skipped=rep["unchanged"] + len(rep["duplicate_files"]), new=len(rep["new_files"]))
         try:
             with transaction(conn):        # one file = one transaction: a failing import leaves nothing half-written
                 fid, state = _register(conn, p, src)

@@ -42,14 +42,14 @@ def unusual_seen_add(conn: sqlite3.Connection, keys: object) -> list[str]:
     return merged
 
 
-def paypal_recent(conn: sqlite3.Connection, limit: int = 40) -> list[dict[str, Any]]:
+def paypal_recent(conn: sqlite3.Connection, limit: int = 40, since: str | None = None) -> list[dict[str, Any]]:
     """newest completed EUR payments with a name (bank funding rows have none), shaped like the bank's recent bookings"""
     return [{"d": r[0], "n": str(r[1])[:34], "v": round(r[2], 2), "c": "PayPal", "src": "paypal", "lg": "m:PayPal"} for r in conn.execute(
-        "SELECT date,name,gross FROM paypal_tx WHERE status='Abgeschlossen' AND currency='EUR' AND ifnull(name,'')<>'' AND gross IS NOT NULL "
-        "ORDER BY date DESC,time DESC,id DESC LIMIT ?", (int(limit),))]
+        "SELECT date,name,gross FROM paypal_tx WHERE status='Abgeschlossen' AND currency='EUR' AND ifnull(name,'')<>'' AND gross IS NOT NULL AND date>=? "
+        "ORDER BY date DESC,time DESC,id DESC LIMIT ?", (since or "0000-00-00", int(limit)))]
 
 
-def merge_paypal(bank_recent: list[dict[str, Any]], bank_rows: list[Any], pp: list[dict[str, Any]], iso: Any) -> list[dict[str, Any]]:
+def merge_paypal(bank_recent: list[dict[str, Any]], bank_rows: list[Any], pp: list[dict[str, Any]], iso: Any, limit: int | None = 40) -> list[dict[str, Any]]:
     """one list without doubles: a PayPal payment and the bank / card debit that paid it (same amount, booked up to 5 days
     later, 'paypal' in its text) become one item marked PayPal/<bank>. Each bank row is used once."""
     debits = [(r["date"], round(r["amount"], 2), iso(r["date"])) for r in bank_rows
@@ -74,7 +74,7 @@ def merge_paypal(bank_recent: list[dict[str, Any]], bank_rows: list[Any], pp: li
             gone.remove(key)
         else:
             rest.append(x)
-    return sorted(rest + out, key=lambda x: x["d"], reverse=True)[:40]
+    return sorted(rest + out, key=lambda x: x["d"], reverse=True)[:limit]
 
 
 def paypal_activity(conn: sqlite3.Connection, limit: int = 5000) -> tuple[int, list[list[Any]]]:
