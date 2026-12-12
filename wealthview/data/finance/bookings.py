@@ -122,7 +122,13 @@ class _FlowSums:
     def spenders(self, src: dict[str, Any], n: int, months: list[str]) -> list[Spender]:
         """the n biggest merchants of `src` with their monthly spending"""
         out: list[Spender] = []
-        for k, m in sorted(src.items(), key=lambda kv: -kv[1]["v"])[:n]:
+        skip = [str(x).lower() for x in (setting("top_pay_exclude") or ["paypal"])]     # Top pay: no investments, no money moved on to PayPal & co.
+        for k, m in sorted(src.items(), key=lambda kv: -kv[1]["v"]):
+            cat = max(m["cat"], key=m["cat"].get)
+            if cat == "Investments" or any(x in k.lower() for x in skip):
+                continue
+            if len(out) >= n:
+                break
             out.append(Spender(n=k, v=round2(m["v"]), tx=m["n"], cat=max(m["cat"], key=m["cat"].get), dom=m["dom"],
                             m=[round2(self.mm[k].get(x, 0)) for x in months]))
         return out

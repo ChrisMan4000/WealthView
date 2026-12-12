@@ -44,7 +44,7 @@ def build_sources(ctx: RunContext, depot: Depot | None, apartment: bool = True) 
     """Per-source status for the dashboard (copy of ctx.status plus live flags; the apartment line only while that module is on)."""
     status = ctx.snapshot()
     off: SourceStatus = {"state": "off", "msg": ""}
-    status["gls"]["live"] = False
+    status["gls"]["live"] = status.get("bank sync", off).get("state") == "ok"     # Giro, Tagesgeld and card come from the bank over FinTS
     depot_status = status.get("depot", off).copy()
     depot_status["live"] = bool(depot and depot.get("n_live"))
     depot_status["n_live"] = depot.get("n_live") if depot else None

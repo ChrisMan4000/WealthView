@@ -2,6 +2,11 @@
 
 The version number lives in one file, `version.js`, and is shown in the dashboard header, browser tab, intro, lock window and installer.
 
+## v1.40 (2026-12-12)
+- **Groceries pop-up.** Wider, with three product columns and no scrollbar. Click a product under Frequency or Products to see only it in the Spend over time chart; **Show all** resets the chart.
+- **Top pay shows real spending.** Investments are left out, and so are the names in `top_pay_exclude` (`config.json`, default `["paypal"]`).
+- **Live badge for bank accounts.** Checking, savings and card accounts show Live when the bank connection worked; cooperative shares stay Static because the bank does not offer them over FinTS.
+
 ## v1.39 (2026-12-10)
 - **Groceries in the database.** Online grocery orders (Knuspr export), their items, products and product pictures are stored in the local database. About 200 shop categories are grouped into 11 plain groups; the donut and heatmap fill the whole box. The demo has a Groceries button with real product photos and invented orders.
 - **Recurring payments.** Top pay has a Recurring button: every monthly payment with its duration, total paid, how it is paid and its status.
