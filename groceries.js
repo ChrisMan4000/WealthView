@@ -9,7 +9,7 @@
   const ICON = { 'Süßes & Snacks': '🍫', 'Milch & Käse': '🧀', 'Brot & Backwaren': '🥖', 'Vorrat & Kochen': '🍝', 'Fertiggerichte': '🍱', 'Haushalt & Drogerie': '🧴', 'Kühlregal': '🧀', 'Fleisch & Fisch': '🥩', 'Brot & Gebäck': '🥖', 'Getränke': '🥤', 'Süßes & Salziges': '🍫', 'Obst & Gemüse': '🥦', 'Ready to eat': '🍱', 'Wurst & Schinken': '🥓', 'Kochen & Backen': '🍳', 'Marks & Spencer': '🛍️', 'Tiefkühlprodukte': '🧊', 'Drogerie': '🧴', 'Plant Based': '🌱', 'Baby & Kinder': '🍼', 'Haushalt & Büro': '🧽', 'Tabak': '🚬', 'Sonstiges': '📦' };
   const MON = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'], WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
   const CDN = 'https://cdn.knuspr.de';
-  let HEAT = { w: 640, h: 340 }, LOGOS = {}, D = null, gran = 'month', range = 'all', cat = null, pTab = 'spend', imgs = true, catView = 'donut';
+  let HEAT = { w: 640, h: 340 }, LOGOS = {}, D = null, gran = 'month', range = 'all', cat = null, prod = null, PN = 18, SN = 10, CH = 220, prodN = '', pTab = 'spend', imgs = true, catView = 'donut';
 
   const pad = n => String(n).padStart(2, '0');
   const dOf = ts => new Date(+ts.slice(0, 4), +ts.slice(5, 7) - 1, +ts.slice(8, 10));
@@ -35,13 +35,13 @@
     let ks = Object.keys(keyed).sort(); const all = []; for (let k = ks[0]; k <= ks[ks.length - 1]; k = nextKey(k, g)) { all.push(k); if (all.length > 800) break; }
     let note = ''; if (g === 'day' && all.length > 120) { note = ' · last 120 days'; all.splice(0, all.length - 120); }
     const cats = [...new Set(v.it.map(x => x.cat))], tot = k => Object.values(keyed[k] || {}).reduce((a, b) => a + b, 0), max = Math.max(1, ...all.map(tot));
-    const Wd = 1000, H = 250, L = 46, B = 26, T = 8, bw = (Wd - L) / all.length, ch = H - B - T; let s = '';
+    const bx = document.getElementById('mbody'), Wd = Math.max(600, Math.round((bx ? bx.clientWidth : 1000) - 84)), H = CH, L = 46, B = 26, T = 8, bw = (Wd - L) / all.length, ch = H - B - T; let s = '';
     for (let i = 0; i <= 3; i++) { const y = T + ch - ch * i / 3; s += `<line x1="${L}" x2="${Wd}" y1="${y}" y2="${y}" stroke="rgba(60,190,235,.15)"/><text x="${L - 5}" y="${y + 3}" text-anchor="end" font-size="10" fill="var(--dim)">${nf0.format(max * i / 3)}</text>`; }
     all.forEach((k, i) => { let y = T + ch; const x = L + i * bw, b = keyed[k] || {}; let tip = labelOf(k, g) + ': ' + e2(tot(k)); for (const c of cats) if (b[c]) tip += '\n' + c + ' ' + e2(b[c]);
       for (const c of cats) { const h = (b[c] || 0) / max * ch; if (h <= 0) continue; y -= h; s += `<rect x="${x + bw * .12}" y="${y}" width="${Math.max(1, bw * .76)}" height="${h}" fill="${colOf(c)}" opacity=".85"/>`; }
       s += `<rect x="${x}" y="${T}" width="${bw}" height="${ch}" fill="transparent"><title>${esc(tip)}</title></rect>`;
       if (all.length <= 24 || i % Math.ceil(all.length / 20) === 0) s += `<text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle" font-size="10" fill="var(--dim)">${labelOf(k, g)}</text>`; });
-    return `<svg viewBox="0 0 ${Wd} ${H}" style="width:100%;height:15rem">${s}</svg><div class="xs dim">Spend on items per ${g}${note}${cat ? ' · ' + esc(cat) : ''}. Hover a bar for the split.</div>`;
+    return `<svg viewBox="0 0 ${Wd} ${H}" style="width:100%;height:${CH}px;display:block">${s}</svg><div class="xs dim">Spend on items per ${g}${note}${cat ? ' · ' + esc(cat) : ''}${prod ? ' · ' + esc(prodN) : ''}. Hover a bar for the split. Click a product below to see only it.</div>`;
   }
 
   function donutCats(v0) {
@@ -50,8 +50,8 @@
     for (const [c, e] of rows) { const f = e / sum, a1 = a + f * 2 * Math.PI; const p = (rad, an) => [100 + rad * Math.cos(an), 100 + rad * Math.sin(an)], [x0, y0] = p(R, a), [x1, y1] = p(R, a1), [x2, y2] = p(r, a1), [x3, y3] = p(r, a), lg = f > .5 ? 1 : 0;
       svg += f > .999 ? `<circle cx="100" cy="100" r="${(R + r) / 2}" fill="none" stroke="${colOf(c)}" stroke-width="${R - r}"/>` : `<path d="M${x0},${y0} A${R},${R} 0 ${lg} 1 ${x1},${y1} L${x2},${y2} A${r},${r} 0 ${lg} 0 ${x3},${y3}Z" fill="${colOf(c)}" opacity="${cat && cat !== c ? .25 : .9}" data-c="${esc(c)}" style="cursor:pointer"><title>${esc(c)}: ${e2(e)}</title></path>`; a = a1; }
     const leg = rows.map(([c, e]) => `<div class="tr gcat" data-c="${esc(c)}" style="grid-template-columns:1.4rem 1fr auto auto;gap:.4rem;cursor:pointer;opacity:${cat && cat !== c ? .45 : 1}"><span>${ICON[c] || '📦'}</span><span style="color:${colOf(c)}">${esc(c)}</span><span class="dim">${(100 * e / sum).toFixed(1).replace('.', ',')} %</span><span class="r wh">${amt(e)}</span></div>`).join('');
-    const sz = Math.round(Math.max(150, Math.min(HEAT.w * .5, HEAT.h * .5)));    // v1.39: donut on top, the list below it takes all the remaining height
-    return `<div style="display:flex;flex-direction:column;gap:.5rem;height:${HEAT.h}px"><svg viewBox="0 0 200 200" style="flex:none;align-self:center;width:${sz}px;height:${sz}px">${svg}<text x="100" y="97" text-anchor="middle" font-size="11" fill="var(--dim)">ITEMS</text><text x="100" y="114" text-anchor="middle" font-size="15" fill="var(--tx)" class="amt">${e0(sum)}</text></svg><div style="flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;overflow:auto">${leg}</div></div><div class="xs dim">Click a category to filter every chart. Click again to clear.</div>`;
+    const sz = Math.round(Math.max(150, Math.min(HEAT.w * .4, HEAT.h * .9, 300)));    // donut left, the list right of it fills the height (no scrollbar)
+    return `<div style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:1.2rem;align-items:center;min-height:${HEAT.h}px"><svg viewBox="0 0 200 200" style="width:${sz}px;height:${sz}px">${svg}<text x="100" y="97" text-anchor="middle" font-size="11" fill="var(--dim)">ITEMS</text><text x="100" y="114" text-anchor="middle" font-size="15" fill="var(--tx)" class="amt">${e0(sum)}</text></svg><div style="align-self:stretch;display:flex;flex-direction:column;justify-content:space-around">${leg}</div></div><div class="xs dim">Click a category to filter every chart. Click again to clear.</div>`;
   }
 
   function squarify(items, x, y, w, h) {
@@ -84,20 +84,20 @@
     const bins = [['1', 1, 1], ['2', 2, 2], ['3', 3, 3], ['4-5', 4, 5], ['6-7', 6, 7], ['8-10', 8, 10], ['11-14', 11, 14], ['15-21', 15, 21], ['22-30', 22, 30], ['31+', 31, 1e9]].map(([l, a, b]) => [l, gaps.filter(g => g >= a && g <= b).length]), mx = Math.max(1, ...bins.map(b => b[1]));
     let s = ''; const bw = 60; bins.forEach(([l, n], i) => { const h = n / mx * 110; s += `<rect x="${i * bw + 8}" y="${125 - h}" width="${bw - 16}" height="${h}" fill="var(--or)" opacity=".8"><title>${l} days between orders: ${n}×</title></rect><text x="${i * bw + bw / 2}" y="${140}" text-anchor="middle" font-size="10" fill="var(--dim)">${l}</text><text x="${i * bw + bw / 2}" y="${120 - h}" text-anchor="middle" font-size="10" fill="var(--tx)">${n || ''}</text>`; });
     const g = {}; for (const x of v.it) { const k = x.p[0].trim().toLowerCase(), o = g[k] = g[k] || { n: x.p[0], c: x.cat, d: new Set() }; o.d.add(x.o[1].slice(0, 10)); }
-    const reg = Object.values(g).filter(o => o.d.size >= 4).map(o => { const d = [...o.d].sort(); return { n: o.n, c: o.c, k: d.length, every: dd(d[0], d[d.length - 1]) / (d.length - 1), last: d[d.length - 1] }; }).sort((a, b) => a.every - b.every).slice(0, 10);
+    const reg = Object.values(g).filter(o => o.d.size >= 4).map(o => { const d = [...o.d].sort(); return { n: o.n, c: o.c, k: d.length, every: dd(d[0], d[d.length - 1]) / (d.length - 1), last: d[d.length - 1] }; }).sort((a, b) => a.every - b.every).slice(0, SN);
     const k = (l, val) => `<div>${l}<b>${val}</b></div>`;
     return `<div class="stats">${k('Order every', '≈ ' + avg.toFixed(1).replace('.', ',') + ' days')}${k('Median gap', med + ' days')}${k('Shortest gap', srt[0] + ' day' + (srt[0] === 1 ? '' : 's'))}${k('Longest gap', srt[srt.length - 1] + ' days')}${k('Order days', days.length)}</div>
-      <svg viewBox="0 0 ${bins.length * bw} 148" style="width:100%;margin:.4rem 0">${s}</svg><div class="xs dim">Days between two order days.</div>
+      <svg viewBox="0 0 ${bins.length * bw} 148" preserveAspectRatio="none" style="width:100%;height:8.5rem;margin:.4rem 0">${s}</svg><div class="xs dim">Days between two order days.</div>
       <div class="xs dim gh" style="margin-top:.6rem;letter-spacing:.14em">STAPLES · HOW OFTEN A PRODUCT COMES BACK</div>` +
-      (reg.map(r => `<div class="tr" style="grid-template-columns:1.4rem 1fr auto auto;gap:.5rem;cursor:default"><span>${ICON[r.c] || '📦'}</span><span class="wh" title="${esc(r.n)}">${esc(r.n.slice(0, 44))}</span><span class="dim">${r.k}×</span><span class="r">every ${r.every.toFixed(1).replace('.', ',')} d</span></div>`).join('') || '<div class="dim sm">No product bought 4 times or more.</div>');
+      (reg.map(r => `<div class="tr gpr${prod === r.n.trim().toLowerCase() ? ' on' : ''}" data-pr="${esc(r.n)}" style="grid-template-columns:1.4rem 1fr auto auto;gap:.5rem;cursor:pointer"><span>${ICON[r.c] || '📦'}</span><span class="wh" title="${esc(r.n)}">${esc(r.n.slice(0, 44))}</span><span class="dim">${r.k}×</span><span class="r">every ${r.every.toFixed(1).replace('.', ',')} d</span></div>`).join('') || '<div class="dim sm">No product bought 4 times or more.</div>');
   }
 
   function products(v) {
     const t = {}; for (const x of v.it) { const k = x.p[0].trim().toLowerCase(), p = t[k] = t[k] || { p: x.p, cat: x.cat, ords: new Set(), q: 0, e: 0, last: '', ids: new Set() }; p.ords.add(x.o[0]); p.ids.add(x.pid); p.q += x.q || 0; p.e += x.e; if (x.o[1] > p.last) p.last = x.o[1]; }
-    const rows = Object.values(t).map(p => ({ ...p, n: p.ords.size })).sort((a, b) => pTab === 'spend' ? b.e - a.e : b.n - a.n || b.e - a.e).slice(0, 15);
+    const rows = Object.values(t).map(p => ({ ...p, n: p.ords.size })).sort((a, b) => pTab === 'spend' ? b.e - a.e : b.n - a.n || b.e - a.e).slice(0, PN);
     const img = p => imgs && p.p[1] ? `<img src="${LOGOS[[...p.ids].find(i => LOGOS[i])] ? 'data:image/jpeg;base64,' + LOGOS[[...p.ids].find(i => LOGOS[i])] : CDN + esc(p.p[1])}" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:2.4rem;height:2.4rem;object-fit:contain;background:#fff;border-radius:.2rem">` : `<span style="font-size:1.4rem">${ICON[p.cat] || '📦'}</span>`;
-    return `<div class="htools" style="margin-bottom:.4rem"><button data-pt="spend" class="${pTab === 'spend' ? 'on' : ''}">Top by spend</button><button data-pt="freq" class="${pTab === 'freq' ? 'on' : ''}">Top by frequency</button><span class="sep"></span><button id="gimg" class="${imgs ? 'on' : ''}" title="Product pictures are loaded from cdn.knuspr.de">Pictures</button></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:0 1.2rem">` +
-      rows.map(p => `<div class="tr" style="grid-template-columns:2.8rem 1fr auto auto;gap:.6rem;cursor:default;align-items:center"><span style="text-align:center">${img(p)}</span><span title="${esc(p.p[0])}"><span class="wh">${esc(p.p[0].slice(0, 52))}</span>${p.ids.size > 1 ? ` <span class="chip">${p.ids.size} sizes</span>` : ''}<br><span class="xs dim">${esc(p.cat)} · last ${p.last.slice(0, 10)}</span></span><span class="dim">${p.n}× </span><span class="r wh">${amt(p.e)}</span></div>`).join('') + '</div>';
+    return `<div class="htools" style="margin-bottom:.4rem"><button data-pt="spend" class="${pTab === 'spend' ? 'on' : ''}">Top by spend</button><button data-pt="freq" class="${pTab === 'freq' ? 'on' : ''}">Top by frequency</button><span class="sep"></span><button id="gimg" class="${imgs ? 'on' : ''}" title="Product pictures are loaded from cdn.knuspr.de">Pictures</button></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 1.2rem">` +
+      rows.map(p => `<div class="tr gpr${prod === p.p[0].trim().toLowerCase() ? ' on' : ''}" data-pr="${esc(p.p[0])}" style="grid-template-columns:2.8rem 1fr auto auto;gap:.6rem;cursor:pointer;align-items:center"><span style="text-align:center">${img(p)}</span><span title="${esc(p.p[0])}"><span class="wh">${esc(p.p[0].slice(0, 40))}</span>${p.ids.size > 1 ? ` <span class="chip">${p.ids.size} sizes</span>` : ''}<br><span class="xs dim">${esc(p.cat)} · last ${p.last.slice(0, 10)}</span></span><span class="dim">${p.n}× </span><span class="r wh">${amt(p.e)}</span></div>`).join('') + '</div>';
   }
 
   function kpis(v) {
@@ -110,19 +110,25 @@
     return `<div class="stats">${k('Total spent', amt(tot), n + ' orders')}${k('Ø per order', amt(tot / n), items + ' items')}${k('Ø per month', amt(tot / months), 'Ø per day ' + e2(tot / days))}${k('Orders per month', (n / months).toFixed(1).replace('.', ','), 'every ' + Math.max(1, Math.round(days / n)) + ' days')}${k('Delivery + tips', amt(sum(4) + sum(5)), 'deposit/packaging ' + e2(sum(6)))}${k('Biggest order', amt(big[2]), big[1].slice(0, 10))}${k('Favourite day', WD[best], wd[best] + ' orders')}</div>`;
   }
 
-  function paint() {
+  function paint() {   // draw, then shrink products / staples / chart until the popup needs no scrollbar
+    PN = 18; SN = 10; CH = 220; draw(); const m = document.getElementById('mbody'); let n = 0;
+    while (m && m.scrollHeight > m.clientHeight + 2 && n++ < 12) { if (PN > 9) PN -= 3; else if (SN > 5) SN--; else if (CH > 140) CH -= 20; else break; draw(); }
+  }
+  function draw() {
     const v = view(), v0 = (() => { const c = cat; cat = null; const r = view(); cat = c; return r; })(), m = document.getElementById('mbody'); if (!m) return;
     const sw = `<span style="display:flex;gap:.3rem"><button data-cv="donut" class="${catView === 'donut' ? 'on' : ''}">Donut</button><button data-cv="heat" class="${catView === 'heat' ? 'on' : ''}">Heatmap</button></span>`;
-    m.innerHTML = (D.fallback ? '<div class="xs dim" style="margin-bottom:.4rem">Shown from your bank bookings (category Groceries): one line per payment, grouped by shop. Basket details need a Knuspr export.</div>' : '') + kpis(v) + `<div class="gbox"><div class="xs dim gh">SPEND OVER TIME</div>${barChart(v)}</div>
+    m.innerHTML = (D.fallback ? '<div class="xs dim" style="margin-bottom:.4rem">Shown from your bank bookings (category Groceries): one line per payment, grouped by shop. Basket details need a Knuspr export.</div>' : '') + kpis(v) + `<div class="gbox"><div class="xs dim gh" style="display:flex;justify-content:space-between;align-items:center"><span>SPEND OVER TIME${prod ? ' · ' + esc(prodN.slice(0, 50).toUpperCase()) : cat ? ' · ' + esc(cat.toUpperCase()) : ''}</span><button id="gall" class="${prod || cat ? 'on' : ''}" title="Back to all groceries">Show all</button></div>${barChart(prod ? { ord: v.ord, it: v.it.filter(x => x.p[0].trim().toLowerCase() === prod) } : v)}</div>
       <div class="ggrid"><div class="gbox gcatbox"><div class="xs dim gh" style="display:flex;justify-content:space-between;align-items:center"><span>BY CATEGORY</span>${sw}</div>${catView === 'heat' ? treemap(v0) : donutCats(v0)}</div><div class="gbox gfreq"><div class="xs dim gh">FREQUENCY</div>${freq(v)}</div></div>
       <div class="gbox"><div class="xs dim gh">PRODUCTS</div>${products(v)}</div>`;
     /* v1.39: the heatmap fills the whole box: it is drawn as tall as the neighbouring Frequency box, so no empty space stays below it */
     { const g = m.querySelector('.gcatbox'), f = m.querySelector('.gfreq'), svg = g && g.querySelector('svg');
       if (g && f && svg) { const w = Math.round(g.clientWidth - 24), h = Math.round(f.offsetHeight - g.querySelector('.gh').offsetHeight - 44);
-        if (w > 200 && h > 200 && (Math.abs(w - HEAT.w) > 6 || h > HEAT.h + 6) && !paint.busy) { HEAT = { w, h: Math.min(h, 900) }; paint.busy = true; try { paint(); } finally { paint.busy = false; } return; } } }
+        if (w > 200 && h > 200 && (Math.abs(w - HEAT.w) > 6 || Math.abs(h - HEAT.h) > 6) && !paint.busy) { HEAT = { w, h: Math.min(h, 900) }; paint.busy = true; try { draw(); } finally { paint.busy = false; } return; } } }
     m.querySelectorAll('[data-c]').forEach(x => x.onclick = () => { cat = cat === x.dataset.c ? null : x.dataset.c; paint(); });
     m.querySelectorAll('[data-pt]').forEach(x => x.onclick = () => { pTab = x.dataset.pt; paint(); });
     m.querySelectorAll('[data-cv]').forEach(x => x.onclick = () => { catView = x.dataset.cv; paint(); });
+    m.querySelectorAll('[data-pr]').forEach(x => x.onclick = () => { const k = x.dataset.pr.trim().toLowerCase(); prod = prod === k ? null : k; prodN = x.dataset.pr; paint(); });
+    const ga = m.querySelector('#gall'); if (ga) ga.onclick = () => { prod = null; cat = null; paint(); };
     const gi = m.querySelector('#gimg'); if (gi) gi.onclick = () => { imgs = !imgs; paint(); };
   }
 
@@ -135,7 +141,7 @@
 
   function css() {
     if (document.getElementById('grocCss')) return; const s = document.createElement('style'); s.id = 'grocCss';
-    s.textContent = '.gbox{border:1px solid rgba(60,190,235,.3);background:rgba(0,16,26,.55);padding:.6rem .8rem}.gbox .gh{letter-spacing:.14em;margin-bottom:.4rem}.ggrid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}.gcat:hover,.gord:hover{background:rgba(60,190,235,.08)}@media(max-width:1100px){.ggrid{grid-template-columns:1fr}}';
+    s.textContent = '.gbox{border:1px solid rgba(60,190,235,.3);background:rgba(0,16,26,.55);padding:.6rem .8rem}.gbox .gh{letter-spacing:.14em;margin-bottom:.4rem}.ggrid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}.gpr.on{background:rgba(255,160,60,.16);outline:1px solid rgba(255,160,60,.5)}.gcat:hover,.gord:hover,.gpr:hover{background:rgba(60,190,235,.08)}@media(max-width:1100px){.ggrid{grid-template-columns:1fr}}';
     document.head.appendChild(s);
   }
 
@@ -156,9 +162,9 @@
   async function open() {
     const w = W(); if (!w) return; css();
     const demo = w.S && w.S.D && w.S.D.mode === 'demo'; w.modalShell('Groceries · Knuspr', demo ? w.badge('demo', 'Demo') : w.badge('static', 'Database'), 'wide'); const mb = document.getElementById('mbody'); mb.innerHTML = '<div class="dim sm">Loading…</div>';
-    document.getElementById('mdl').style.width = 'min(98vw,82rem)';
+    document.getElementById('mdl').style.width = 'min(98vw,124rem)';
     try { const r = demo ? demoData() : await w.api('/api/groceries'); if (!r.ok) throw new Error(r.error || 'could not load'); if (r.empty) { mb.innerHTML = '<div class="empty">No grocery orders in the database yet. Import a Knuspr export first (see docs: "WealthView - v1.29 changes").</div>'; return; }
-      D = r; if (!demo) w.api('/api/groceries/logos').then(l => { if (l && l.logos) { LOGOS = l.logos; paint(); } }).catch(() => { }); gran = 'month'; range = 'all'; cat = null; tools(); paint(); }
+      D = r; if (!demo) w.api('/api/groceries/logos').then(l => { if (l && l.logos) { LOGOS = l.logos; paint(); } }).catch(() => { }); gran = 'month'; range = 'all'; cat = null; prod = null; tools(); paint(); }
     catch (e) { mb.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
   }
   window.WVG = { open };
