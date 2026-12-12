@@ -92,6 +92,7 @@
   "liabilities": {},
   "project_url": "",
   "jarvis_url": "",
+  "top_pay_exclude": ["paypal"],
   "insurance_folders": [],
   "insurance_remind_days": 14,
   "insurance_hide": [],
