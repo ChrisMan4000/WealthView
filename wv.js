@@ -596,7 +596,7 @@
     add('gls', 'GLS Giro', 'checking account', t.giro, srcBadge('gls', d)); fns.push(() => openAcct('Giro', [['giro', 'Giro', '#19d3ff']]));
     add('gls', 'GLS Tagesgeld', 'savings account', t.tages, srcBadge('gls', d)); fns.push(() => openAcct('Tagesgeld', [['tages', 'Tagesgeld', '#8fe6b8']]));
     add('gls', 'GLS Credit card', 'balance', t.card, srcBadge('gls', d)); fns.push(() => openAcct('Credit card', [['card', 'Card balance', '#ff6b6b']]));
-    add('gls', 'GLS Bank shares', 'cooperative shares', t.shares, srcBadge('gls', d)); fns.push(() => openAcct('GLS shares', [['shares', 'Shares', '#ffd24a']]));
+    add('gls', 'GLS Bank shares', 'cooperative shares', t.shares, d.mode === 'demo' ? badge('demo', 'Demo') : badge('static', 'Static' + (((d.sources || {}).gls || {}).asof ? ' · ' + dshort(d.sources.gls.asof) : '')));   /* shares are not offered over FinTS */ fns.push(() => openAcct('GLS shares', [['shares', 'Shares', '#ffd24a']]));
     add('paypal', 'PayPal', t.paypal == null ? 'balance unknown (export too old)' : 'balance', t.paypal, srcBadge('paypal', d)); fns.push(() => openPayPal());
     add('gls', 'GLS Depot', (d.depot ? d.depot.positions.length : 0) + ' positions', d.depot && d.depot.total, srcBadge('depot', d)); fns.push(() => openSec());
     add('coinbase', 'Coinbase', (d.crypto ? d.crypto.holdings.length : 0) + ' assets', d.crypto && d.crypto.total_eur, srcBadge('coinbase', d)); fns.push(() => openCrypto());
