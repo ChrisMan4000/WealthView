@@ -7,6 +7,7 @@ The version number lives in one file, `version.js`, and is shown in the dashboar
 - **Demo with made-up names and logos.** Banks, exchanges, shops, insurers, funds and grocery products in demo mode are invented and get a drawn logo; the connection map uses example hosts. PayPal and the coin names stay.
 - **Cash-flow pop-up** fits its window again: labels on the right were cut off on 2560-pixel-wide screens.
 - **New screenshots**, all taken from demo mode, with the Groceries pop-up added.
+- **iPhone layout.** On phones the header and buttons wrap, the ring fills the screen width with its text inside, and charts are taller. Nothing scrolls sideways any more. Wider screens look the same as before.
 
 ## v1.40 (2026-12-12)
 - **Groceries pop-up.** Wider, with three product columns and no scrollbar. Click a product under Frequency or Products to see only it in the Spend over time chart; **Show all** resets the chart.
