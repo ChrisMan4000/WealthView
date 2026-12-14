@@ -5,6 +5,7 @@ The version number lives in one file, `version.js`, and is shown in the dashboar
 ## v1.41 (2026-12-14)
 - **New look.** IBM Plex Mono (bundled, nothing loaded from the web), brighter colours, controls on the left, clock and reminders on the right, and a centred amber password box.
 - **Demo with made-up names and logos.** Banks, exchanges, shops, insurers, funds and grocery products in demo mode are invented and get a drawn logo; the connection map uses example hosts. PayPal and the coin names stay.
+- **Cash-flow pop-up** fits its window again: labels on the right were cut off on 2560-pixel-wide screens.
 - **New screenshots**, all taken from demo mode, with the Groceries pop-up added.
 
 ## v1.40 (2026-12-12)

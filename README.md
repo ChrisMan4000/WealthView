@@ -44,7 +44,7 @@ It is the sibling of [IronMan-JARVIS](https://github.com/ChrisMan4000/IronMan-JA
 | | |
 |---|---|
 | **[WealthView-Installer.exe](https://github.com/ChrisMan4000/WealthView/releases/latest/download/WealthView-Installer.exe)** | Windows setup wizard (Inno Setup), v1.41, about 3.0 MB |
-| SHA-256 | `e159a94311ff8be5184e7025d78e127dcaf523eaaac210f3433734d59bf87315` |
+| SHA-256 | `e8b4167d8bd0422eda1c6974074197ab76620dbc04401073d6670c98c38144ed` |
 
 The wizard checks your PC (Python 3.10+, optional LM Studio for the Ask box), asks which folders hold your bank exports, your residence (for the tax estimate) and a password (4 to 1024 characters), and adds a desktop shortcut. It appears in *Windows Settings > Apps*; uninstall can keep or delete your data. The public edition contains **no personal data**.
 
