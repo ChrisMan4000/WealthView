@@ -328,6 +328,29 @@ body.nochat #chat{display:none !important}
 /* v1.32: every button and badge in a box header / pop-up header has the same height */
 .bh button,.mh button,.bh .bd,.mh .bd,.bh .hmb,.mh .hmb{box-sizing:border-box;height:1.75rem;display:inline-flex;align-items:center;justify-content:center;padding-top:0;padding-bottom:0;line-height:1;font-size:max(var(--minfs,0px),.72rem);white-space:nowrap}
 .bh button,.mh button{padding-left:.7rem;padding-right:.7rem}
+/* phones (iPhone ~390 px): header wraps, ring text fits inside the ring, smaller letter gaps */
+@media (max-width:600px){
+ #title{white-space:normal;max-width:100%}
+ #title h1{letter-spacing:.3em;padding-left:.3em}
+ #title .s1,#title .s2{letter-spacing:.05em}
+ #nav{flex-wrap:wrap;justify-content:center}
+ #nav a,#nav button{letter-spacing:.05em;white-space:normal}
+ #stat{letter-spacing:.05em;text-align:center}
+ button{letter-spacing:.04em}
+ #ringWrap{min-height:0;height:calc(100vw - 1.2rem) !important}
+ #ringMid{width:56%}
+ #ringMid .k{letter-spacing:.12em;padding-left:.12em}
+ #ringMid .v{font-size:2.6rem;margin:0}
+ #ringMid .u{font-size:1rem;letter-spacing:.2em;padding-left:.2em}
+ #ringMid .net{margin-top:.2rem;letter-spacing:.02em;line-height:1.25}
+ #ringMid .net b{font-size:1.05rem}
+ #ringMid .net .nl{letter-spacing:.1em}
+ #ringMid .net small{letter-spacing:0}
+ #ringMid .n{letter-spacing:.03em;margin-top:.25rem;line-height:1.35}
+ .bt{letter-spacing:.08em}
+ .bx .fill,.fill{min-height:13rem !important}
+ .bh{flex-wrap:wrap;row-gap:.35rem}.bh>div{flex-wrap:wrap;justify-content:flex-end;row-gap:.35rem}
+}
 </style></head>
 <body>
 <header id="hd">
