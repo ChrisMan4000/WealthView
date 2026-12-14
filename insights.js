@@ -19,7 +19,7 @@
       changes: [{ label: '7 days', days: 7, base: days[n - 8], partial: false, span_days: 7, gross: last - gross[n - 8], gross_pct: (last / gross[n - 8] - 1) * 100 }, { label: '30 days', days: 30, base: days[n - 31], partial: false, span_days: 30, gross: last - gross[n - 31], gross_pct: (last / gross[n - 31] - 1) * 100 }, { label: '3 months', days: 90, base: days[0], partial: true, span_days: n - 1, gross: last - gross[0], gross_pct: (last / gross[0] - 1) * 100 }],
       saved_vs_market: { ready: true, frm: days[0], to: days[n - 1], delta: last - gross[0], saved: base * 0.012, market: last - gross[0] - base * 0.012 },
       spend_vs_norm: { ready: true, month: 'last month', items: [{ cat: 'Dining & Delivery', value: 640, norm: 410, delta: 230, pct: 56 }, { cat: 'Travel', value: 120, norm: 380, delta: -260, pct: -68 }] },
-      yoy: { ready: true, now: { income: 96000, expense: 61000, saved: 35000 }, prev: { income: 90000, expense: 62000, saved: 28000 }, change_pct: { income: 6.7, expense: -1.6, saved: 25 } },
+      yoy: { ready: true, to: new Date(Date.UTC(new Date().getFullYear(), new Date().getMonth() - 1, 1)).toISOString().slice(0, 7), now: { income: 96000, expense: 61000, saved: 35000 }, prev: { income: 90000, expense: 62000, saved: 28000 }, change_pct: { income: 6.7, expense: -1.6, saved: 25 } },
       recurring: { ready: true, now: 1450, ago: 1310, n: 14, creep: [{ n: 'Streaming (demo)', was: 12.99, now: 15.99, pct: 23 }], new: [] }, digest: [] };
   }
 

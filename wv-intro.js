@@ -25,7 +25,7 @@
     overlay.style.cssText = 'position:fixed;inset:0;z-index:200;cursor:pointer;background:transparent';
     const canvas = document.createElement('canvas'); canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); canvas.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%';
     overlay.appendChild(canvas); document.body.appendChild(overlay);
-    const ctx = canvas.getContext('2d'), FONT = 'px Consolas,"Cascadia Mono",monospace';
+    const ctx = canvas.getContext('2d'), FONT = 'px IBM Plex Mono,Consolas,"Cascadia Mono",monospace';
 
     // ---- what is revealed: header, every box, the ring block, the KPI row (sorted left -> right; the ring block comes last)
     const hd = document.getElementById('hd'), ringWrap = document.getElementById('ringWrap');
