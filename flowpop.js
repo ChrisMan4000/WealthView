@@ -180,6 +180,7 @@
     const w = W(), d = w.S.D, f = d && d.flows; if (!f) return;
     ensureCss();
     w.modalShell('Cash flow · where your money goes', d.mode === 'demo' ? w.badge('demo', 'Demo') : w.srcBadge('gls', d), 'fit');
+    document.getElementById('mdl').style.width = 'min(98vw,max(50vw,110rem))';   /* v1.41: the chart fills the window; it used to be wider than the window on 2560 px screens */
     const st = state(); st.sel = null;
     const years = [...new Set(f.months.map(m => m.slice(0, 4)))].reverse();
     const tools = document.getElementById('mtools');
@@ -208,7 +209,7 @@
   function ensureCss() {
     if (cssDone) return; cssDone = true; const s = document.createElement('style');
     s.textContent = `.fseg{display:inline-flex;gap:0}.fseg button{padding:.12rem .55rem;font-size:max(var(--minfs,0px),.68rem);letter-spacing:.1em;border-radius:0}.fseg button+button{margin-left:-1px}
-.fp{display:flex;gap:1rem;width:min(94vw,106rem);height:min(74vh,52rem);min-height:24rem}.fpm{position:relative;flex:1;min-width:0;min-height:0}
+.fp{display:flex;gap:1rem;width:100%;height:min(74vh,52rem);min-height:24rem}.fpm{position:relative;flex:1;min-width:0;min-height:0}
 .fps{width:21rem;flex:none;overflow:auto;border-left:1px solid rgba(60,190,235,.25);padding:.2rem .2rem .2rem 1rem;font-size:.8rem}
 .fps h4{margin:0 0 .5rem;font-weight:400;font-size:.9rem;letter-spacing:.14em;color:var(--or);text-transform:uppercase}.fps .fv{font-size:1.5rem;color:#fff;margin:.1rem 0}
 .fps .fh{margin:.9rem 0 .3rem;font-size:max(var(--minfs,0px),.62rem);letter-spacing:.16em;color:var(--dim)}.fps .fk,.fps .fr{display:flex;justify-content:space-between;gap:.6rem;padding:.22rem 0;border-bottom:1px solid rgba(60,190,235,.1)}

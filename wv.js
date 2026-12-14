@@ -61,7 +61,7 @@
     if (w > 300) { let t = ''; let x = w * .35; for (let i = 0; i < 26; i++) { x += 1 + r() * 2.6; t += `M${x.toFixed(1)},${h - 4} l0,-${(3 + r() * 3).toFixed(1)} `; } s += `<path d="${t}" stroke="rgba(${col},.28)" stroke-width="1" fill="none"/>`; }
     for (let i = 0; i < 1 + Math.floor(r() * 3); i++) s += `<ellipse cx="${(r() * w).toFixed(0)}" cy="${(r() * h).toFixed(0)}" rx="${(20 + r() * 70).toFixed(0)}" ry="${(10 + r() * 40).toFixed(0)}" fill="url(#sm)"/>`;
     for (let i = 0; i < 2 + Math.floor(r() * 2); i++) { const x = r() * w, y = r() * h; s += `<path d="M${x.toFixed(0)},${y.toFixed(0)} l${(r() * 60 - 20).toFixed(0)},${(r() * 24 - 12).toFixed(0)}" stroke="rgba(255,255,255,.07)" stroke-width="1"/>`; }
-    s += `<text x="${w - c - 6}" y="${h - 6}" text-anchor="end" font-size="8.4" font-family="Consolas,monospace" fill="rgba(${col},.45)">WV-${String(1000 + Math.floor(r() * 9000))}// 11-26</text></svg>`;
+    s += `<text x="${w - c - 6}" y="${h - 6}" text-anchor="end" font-size="8.4" font-family="IBM Plex Mono,Consolas,monospace" fill="rgba(${col},.45)">WV-${String(1000 + Math.floor(r() * 9000))}// 11-26</text></svg>`;
     return FC[key] = 'url("data:image/svg+xml;utf8,' + encodeURIComponent(s) + '")';
   }
   const FRO = new ResizeObserver(es => es.forEach(e => paintFrame(e.target)));
@@ -149,6 +149,7 @@
   /* ================================================== logos (iron-man tinted real icons, monogram fallback) */
   function logo(key, label, big) {
     const L = window.SRC_LOGOS || {};
+    if (S.mode === 'demo' && window.demoLogo) return `<span class="lg${big ? ' big' : ''}"><img alt="" src="${window.demoLogo(String(label || key))}"></span>`;   /* v1.41: demo shows made-up logos only */
     if (L[key]) return `<span class="lg${big ? ' big' : ''}"><img alt="" src="${L[key]}"></span>`;
     const m = String(label || key).replace(/[^A-Za-z0-9 ]/g, '').split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
     return `<span class="lg m${big ? ' big' : ''}">${esc(m)}</span>`;
@@ -496,9 +497,9 @@
   const remShort = i => i.key === 'gls' ? i.source + ' (account CSVs)' : i.source;
   function remTip(d) { const due = remDue(d); return due.length ? { l: 'warn', t: 'New data needed: ' + due.map(remShort).join(', '), x: due.map(i => { const f = remFolder(i, d); return i.what_to_download + (i.pattern ? ' [' + i.pattern + ']' : '') + (f ? ' -> ' + f : '') + (i.latest ? ' (newest data ' + i.latest + ')' : ' (no data yet)'); }).join(' · ') + '. Drop the new files into these folders - WealthView imports them by itself within about a minute.' } : null; }
   /* the folder to drop files into: the real path from data.json; demo mode shows invented example paths only */
-  const DEMO_DIRS = { gls: 'C:\\Demo\\GLS\\DATA', depot: 'C:\\Demo\\GLS\\DATA', paypal: 'C:\\Demo\\PayPal', examplefund: 'C:\\Demo\\ExampleFund\\Fund I Reporting' };
+  const DEMO_DIRS = { gls: 'C:\\Demo\\Bank\\DATA', depot: 'C:\\Demo\\Bank\\DATA', paypal: 'C:\\Demo\\PayPal', examplefund: 'C:\\Demo\\ExampleFund\\Fund I Reporting' };
   const remFolder = (i, d) => d && d.mode === 'demo' ? (DEMO_DIRS[i.key] || 'C:\\Demo\\Data') : (i.folder || '');
-  const pathBox = t => `<code style="user-select:text;-webkit-user-select:text;font-family:Consolas,'Courier New',monospace;word-break:break-all;color:var(--wh,#fff)">${esc(t)}</code>`;
+  const pathBox = t => `<code style="user-select:text;-webkit-user-select:text;font-family:IBM Plex Mono,Consolas,'Courier New',monospace;word-break:break-all;color:var(--wh,#fff)">${esc(t)}</code>`;
   function remRows(r, d) { return r.items.map(i => { const f = remFolder(i, d);
     return `<div class="tr" style="cursor:default;display:block;height:auto"><span class="${i.due ? 'or' : 'pos'}">${i.due ? '▲ DUE' : '● OK'}</span> <b>${esc(i.source)}</b> <span class="dim xs">· newest data: ${i.latest ? esc(i.latest) + ' (' + esc(i.days_old) + ' d old)' : 'none yet'}</span><div class="xs dim" style="margin-left:1.6rem;line-height:1.5">Download: ${esc(i.what_to_download)}${i.where ? ' - from ' + esc(i.where) : ''}<br>Folder: ${f ? pathBox(f) : '<span class="or">not set in config.json (' + esc(i.folder_key) + ')</span>'}<br>File name: ${i.pattern ? pathBox(i.pattern) : '–'}${i.accounts && i.accounts.length ? '<br>Covers: ' + i.accounts.map(a => esc(a.name) + (a.last ? ' (' + esc(a.last) + ')' : '')).join(', ') : ''}</div></div>`; }).join(''); }
   function updChip(d) {
@@ -638,7 +639,7 @@
       MAP.ok = true;
     } catch (e) { MAP.ok = false; }
   }
-  const mapDemo = () => { const n = Date.now() / 1000; return [['query1.finance.yahoo.com', 'Yahoo Finance', 'Sunnyvale', 'United States', 37.37, -122.04, 8, 20], ['news.google.com', 'Google News', 'Mountain View', 'United States', 37.42, -122.08, 2, 400], ['api.coinbase.com', 'Coinbase', 'San Francisco', 'United States', 37.77, -122.42, 4, 60], ['www.wikidata.org', 'Wikidata', 'Ashburn', 'United States', 39.04, -77.49, 1, 900]].map(a => ({ host: a[0], label: a[1], city: a[2], country: a[3], lat: a[4], lon: a[5], n: a[6], last: n - a[7], ok: 1 })); };
+  const mapDemo = () => { const n = Date.now() / 1000; return [['quotes.example.com', 'Quote service (demo)', 'Sunnyvale', 'United States', 37.37, -122.04, 8, 20], ['news.example.com', 'News service (demo)', 'Mountain View', 'United States', 37.42, -122.08, 2, 400], ['api.exchange.example', 'Crypto exchange (demo)', 'San Francisco', 'United States', 37.77, -122.42, 4, 60], ['data.example.org', 'Open data (demo)', 'Ashburn', 'United States', 39.04, -77.49, 1, 900]].map(a => ({ host: a[0], label: a[1], city: a[2], country: a[3], lat: a[4], lon: a[5], n: a[6], last: n - a[7], ok: 1 })); };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   /* wait = true: the server answers the moment WealthView starts a new connection (long poll, idle most of the time) */
   async function mapPoll(wait) {
@@ -661,7 +662,7 @@
     const box = cv.parentElement, W = box.clientWidth, H = box.clientHeight; if (W < 80 || H < 60) return;
     const k = window.devicePixelRatio || 1; if (cv.width !== Math.round(W * k) || cv.height !== Math.round(H * k)) { cv.width = Math.round(W * k); cv.height = Math.round(H * k); cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
     const g = cv.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, W, H);
-    const C = '#19d3ff', OR = '#ff9a3d', dim = 'rgba(127,220,255,.6)', FF = 'Consolas,"Cascadia Mono",monospace', u = Math.max(.8, Math.min(1.5, W / 620));
+    const C = '#19d3ff', OR = '#ff9a3d', dim = 'rgba(127,220,255,.6)', FF = 'IBM Plex Mono,Consolas,"Cascadia Mono",monospace', u = Math.max(.8, Math.min(1.5, W / 620));
     const tx = (s, x, y, sz, col, al) => { g.font = sz + 'px ' + FF; g.fillStyle = col; g.textAlign = al || 'left'; g.textBaseline = 'alphabetic'; g.fillText(s, x, y); };
     const ln = (a, b, c, d) => { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); };
     const now = Date.now() / 1000, nodes = MAP.nodes.filter(n => Number.isFinite(n.lat) && Number.isFinite(n.lon)).slice(0, 40), home = MAP.home;
@@ -1119,7 +1120,7 @@
     c.style.display = g.length ? 'inline-block' : 'none'; c.textContent = '▲ DATA GAP' + (g.length > 1 ? ' ×' + g.length : ''); c.onclick = () => infoModal('Data gaps in your downloads', g.map(a => `<div class="tr" style="cursor:default"><span class="or">▲ ${esc(a.text)}</span></div>`).join('') + '<p class="xs dim">Download a fresh export from the bank (Umsätze CSV) or depot and save it in the same folder, then press Refresh data.</p>');
   }
   function renderAll() {
-    const d = S.D; POST.length = 0; d.mode = S.mode;
+    const d = S.D; POST.length = 0; d.mode = S.mode; { const de = document.documentElement; if (de && de.dataset) de.dataset.wvmode = S.mode; }   /* v1.41: wv_demo.js swaps real brand names while this is 'demo' */
     CLS.forEach(k => { const a = d.nw[k]; if (a) { const v = classValues(d)[k]; if (a[a.length - 1] != null) a[a.length - 1] = v; } });
     /* which boxes appear comes from layout.js (profile + screen); each box id maps to its panel builder. Builders run in the v1.15 column order (c1, c2, center, c4, c5). */
     const BUILD = {
@@ -1177,7 +1178,7 @@
   }
   function lockModal() {
     modalShell('Real numbers', '', 'fit'); const m = $('#mdl'); m.style.width = '28rem';
-    $('#mbody').innerHTML = `<div id="lock" style="text-align:center"><div class="dim sm">Enter your password to load your real data.</div><input id="pinIn" type="password" autocomplete="off" aria-label="Password" maxlength="1024" spellcheck="false"><div><button id="unlockBtn" type="button">Unlock</button></div><div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, '✓'].map(k => `<button data-k="${k}">${k}</button>`).join('')}</div><div id="lockMsg" class="sm or"></div><div class="hint">4-digit PIN unlocks at once · Enter confirms</div><div class="hint" style="margin-top:.5rem">WealthView ${window.WV_VERSION || ''}</div></div>`; frameAll($('#modal'));
+    $('#mbody').innerHTML = `<div id="lock" style="text-align:center"><div class="lt">WEALTHVIEW</div><div class="ls">ENTER YOUR PASSWORD TO LOAD YOUR REAL DATA</div><input id="pinIn" type="password" autocomplete="off" aria-label="Password" maxlength="1024" spellcheck="false"><div><button id="unlockBtn" type="button">Unlock</button></div><div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, '✓'].map(k => `<button data-k="${k}">${k}</button>`).join('')}</div><div id="lockMsg" class="sm or"></div><div class="hint">4-digit PIN unlocks at once · Enter confirms</div><div class="hint" style="margin-top:.5rem">WealthView ${window.WV_VERSION || ''}</div></div>`; frameAll($('#modal'));
     const inp = $('#pinIn');
     let busy = false; const ub = $('#unlockBtn');
     const go = async () => { let pin = inp.value; if (busy || !pin) return; busy = true; ub.disabled = true; ub.setAttribute('aria-busy', 'true'); $('#lockMsg').style.color = ''; $('#lockMsg').innerHTML = '<span class="spinner"></span>checking…'; try { const r = await (await fetch('/api/unlock', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pin }) })).json(); pin = ''; if (r.ok) { S.token = r.token; SS.set('wvtok', r.token); await loadReal(false, true); } else { $('#lockMsg').textContent = r.error || 'wrong password'; inp.classList.add('shake'); setTimeout(() => inp.classList.remove('shake'), 400); inp.value = ''; inp.focus(); } } catch (e) { pin = ''; $('#lockMsg').textContent = server ? 'Server not reachable.' : 'Open WealthView from its desktop shortcut (it starts the local server).'; } finally { busy = false; ub.disabled = false; ub.removeAttribute('aria-busy'); } };

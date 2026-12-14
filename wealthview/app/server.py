@@ -57,7 +57,9 @@ class ServerState:
 
 STATE = ServerState()
 STATIC = {"/": "wealthview.html", "/wealthview.html": "wealthview.html", "/wf_logos.js": "wf_logos.js",
-          "/wv.js": "wv.js", "/fund_holdings.js": "fund_holdings.js", "/layout.js": "layout.js", "/flowpop.js": "flowpop.js", "/catrules.js": "catrules.js", "/groceries.js": "groceries.js", "/insurance.js": "insurance.js", "/setup.js": "setup.js", "/analytics.js": "analytics.js", "/insights.js": "insights.js", "/wv_demo.js": "wv_demo.js", "/wf_data.js": "wf_data.js", "/wv-intro.js": "wv-intro.js", "/version.js": "version.js", "/land-110m.json": "vendor/land-110m.json", "/favicon.ico": "icons/wealthview.ico"}
+          "/wv.js": "wv.js", "/fund_holdings.js": "fund_holdings.js", "/layout.js": "layout.js", "/flowpop.js": "flowpop.js", "/catrules.js": "catrules.js", "/groceries.js": "groceries.js", "/insurance.js": "insurance.js", "/setup.js": "setup.js", "/analytics.js": "analytics.js", "/insights.js": "insights.js", "/wv_demo.js": "wv_demo.js", "/wf_data.js": "wf_data.js", "/wv-intro.js": "wv-intro.js", "/version.js": "version.js", "/land-110m.json": "vendor/land-110m.json",
+          "/vendor/fonts/IBMPlexMono-Regular.woff2": "vendor/fonts/IBMPlexMono-Regular.woff2",
+          "/vendor/fonts/IBMPlexMono-Bold.woff2": "vendor/fonts/IBMPlexMono-Bold.woff2", "/favicon.ico": "icons/wealthview.ico"}
 # Deny by default: every /api/ route needs a PIN session unless it is listed here, so a new route is protected without anyone
 # having to remember to lock it. Static files are public except the ones in LOCKED_PATHS (answered as an empty script).
 # The pairs are (HTTP method, path): a public path is public for that one method only.
@@ -85,7 +87,7 @@ POST_ROUTES: dict[str, tuple[str, str | None]] = {
     "/api/setup/balance": ("_api_setup_balance", None), "/api/setup/insurance/set": ("_api_setup_insurance_set", None), "/api/setup/answer": ("_api_setup_answer", None), "/api/setup/test": ("_api_setup_test", None),
 }
 MIME = {".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8",
-        ".ico": "image/x-icon", ".png": "image/png", ".json": "application/json"}
+        ".ico": "image/x-icon", ".png": "image/png", ".json": "application/json", ".woff2": "font/woff2"}
 
 P = ParamSpec("P")
 T = TypeVar("T")

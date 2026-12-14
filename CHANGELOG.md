@@ -2,6 +2,12 @@
 
 The version number lives in one file, `version.js`, and is shown in the dashboard header, browser tab, intro, lock window and installer.
 
+## v1.41 (2026-12-14)
+- **New look.** IBM Plex Mono (bundled, nothing loaded from the web), brighter colours, controls on the left, clock and reminders on the right, and a centred amber password box.
+- **Demo with made-up names and logos.** Banks, exchanges, shops, insurers, funds and grocery products in demo mode are invented and get a drawn logo; the connection map uses example hosts. PayPal and the coin names stay.
+- **Cash-flow pop-up** fits its window again: labels on the right were cut off on 2560-pixel-wide screens.
+- **New screenshots**, all taken from demo mode, with the Groceries pop-up added.
+
 ## v1.40 (2026-12-12)
 - **Groceries pop-up.** Wider, with three product columns and no scrollbar. Click a product under Frequency or Products to see only it in the Spend over time chart; **Show all** resets the chart.
 - **Top pay shows real spending.** Investments are left out, and so are the names in `top_pay_exclude` (`config.json`, default `["paypal"]`).
