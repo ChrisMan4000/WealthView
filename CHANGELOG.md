@@ -2,6 +2,9 @@
 
 The version number lives in one file, `version.js`, and is shown in the dashboard header, browser tab, intro, lock window and installer.
 
+## v1.42 (2026-12-14)
+- **iPhone layout.** On phones the header and buttons wrap, the ring fills the screen width with its text inside, and charts are taller. Nothing scrolls sideways any more. Wider screens look the same as before.
+
 ## v1.41 (2026-12-14)
 - **New look.** IBM Plex Mono (bundled, nothing loaded from the web), brighter colours, controls on the left, clock and reminders on the right, and a centred amber password box.
 - **Demo with made-up names and logos.** Banks, exchanges, shops, insurers, funds and grocery products in demo mode are invented and get a drawn logo; the connection map uses example hosts. PayPal and the coin names stay.
