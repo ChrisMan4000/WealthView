@@ -9,7 +9,7 @@
   <br><sub>The dashboard at 5120x1440. Click the image to see it full size.</sub>
 </p>
 
-> All screenshots in this repository show **demo mode** with invented numbers and invented companies.
+> All screenshots in this repository show **demo mode** (v1.41) with invented numbers, invented companies and drawn logos.
 
 ---
 
@@ -27,7 +27,7 @@ It is the sibling of [IronMan-JARVIS](https://github.com/ChrisMan4000/IronMan-JA
   <sub><a href="https://github.com/ChrisMan4000/WealthView/releases">all releases</a> &middot; SHA-256 below</sub>
 </p>
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-v1.34-0a84ff?style=flat-square">
+  <img alt="version" src="https://img.shields.io/badge/version-v1.41-0a84ff?style=flat-square">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-brightgreen?style=flat-square">
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows-0078d4?style=flat-square&logo=windows">
   <img alt="python" src="https://img.shields.io/badge/python-3.10%2B-3776ab?style=flat-square&logo=python&logoColor=white">
@@ -43,8 +43,8 @@ It is the sibling of [IronMan-JARVIS](https://github.com/ChrisMan4000/IronMan-JA
 
 | | |
 |---|---|
-| **[WealthView-Installer.exe](https://github.com/ChrisMan4000/WealthView/releases/latest/download/WealthView-Installer.exe)** | Windows setup wizard (Inno Setup), v1.40, about 3.0 MB |
-| SHA-256 | `febf0bec8c40f0b7ab8c682a8277ce920f218939dbad726a36c8d84a5e786bfb` |
+| **[WealthView-Installer.exe](https://github.com/ChrisMan4000/WealthView/releases/latest/download/WealthView-Installer.exe)** | Windows setup wizard (Inno Setup), v1.41, about 3.0 MB |
+| SHA-256 | `e159a94311ff8be5184e7025d78e127dcaf523eaaac210f3433734d59bf87315` |
 
 The wizard checks your PC (Python 3.10+, optional LM Studio for the Ask box), asks which folders hold your bank exports, your residence (for the tax estimate) and a password (4 to 1024 characters), and adds a desktop shortcut. It appears in *Windows Settings > Apps*; uninstall can keep or delete your data. The public edition contains **no personal data**.
 
@@ -58,6 +58,7 @@ The wizard checks your PC (Python 3.10+, optional LM Studio for the Ask box), as
 - 🚀 **Private equity:** venture-fund capital account and company pop-ups, crowd investments valued at cost
 - 🪙 **Crypto:** Coinbase balances with FIFO cost basis (view-only API key)
 - 💸 **Cash flow:** categories you can fix with editable rules, Sankey pop-up, unusual-booking alerts
+- 🛒 **Groceries:** spending on online grocery orders by group, product and order frequency, with a product filter (shown when order data is in the database; the demo has invented orders)
 - 🧮 **Portfolio analysis:** performance, risk, exposure, liquidity, tax (Germany), costs and income
 - 💬 **Ask your data:** questions answered by a free local model that writes read-only queries, run through [LM Studio](https://lmstudio.ai): download any of the latest open-source LLMs from Meta, Google, Microsoft, OpenAI, Alibaba or Mistral and use them at no cost
 - 🌐 **Network map:** every outbound connection WealthView itself makes, host and time only
@@ -81,6 +82,10 @@ Every box and pop-up below is zoomed in so the text is readable. All data is inv
 **Cash flow**: where your money goes, from income through categories down to payees.
 
 <p align="center"><a href="docs/screenshots/06-cash-flow.png"><img src="docs/screenshots/06-cash-flow.png" alt="Cash flow Sankey" width="100%"></a></p>
+
+**Groceries**: spend over time, by group and by product; click a product to see only it in the chart.
+
+<p align="center"><a href="docs/screenshots/12-groceries.png"><img src="docs/screenshots/12-groceries.png" alt="Groceries pop-up (demo, invented orders)" width="100%"></a></p>
 
 <table>
   <tr>
