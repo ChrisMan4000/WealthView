@@ -1,6 +1,6 @@
 # WealthView – Technical Architecture
 
-**Version v1.42 · 2026-12-14** (the version number lives in one file, `version.js`, and is shown in the dashboard header, browser tab, intro, lock window, installer, `data.json`, READMEs and this document)
+**Version v1.43 · 2026-12-15** (the version number lives in one file, `version.js`, and is shown in the dashboard header, browser tab, intro, lock window, installer, `data.json`, READMEs and this document)
 
 ## 1. What it is, in three sentences
 WealthView is a private, local web application: the dashboard is a single HTML page drawn with plain JavaScript (SVG charts, canvas map), and it is served to your browser by a small Python program (the standard-library `http.server`) that only listens on your own PC (`127.0.0.1:8780`). The Python side reads your files (GLS, PayPal, Example Fund CSV/PDF exports) into a local SQLite database (`wealthview.db`, filled automatically from your monthly downloads), adds Yahoo Finance quotes, Google News and the Coinbase API (through a small Node.js script), computes the dashboard numbers into one `data.json`, and hands it to the page only after the PIN was entered. The server is started by the desktop shortcut and stops itself when the browser page is closed, PowerShell scripts create the shortcut and the server task (the monthly reminder lives in the dashboard), and, since v1.16, two Inno Setup installers (public and private edition, section 15) set up a fresh PC; the older C# exe installer of v1.14 is superseded (section 9).
@@ -139,7 +139,7 @@ The folders form layers. An arrow means "may import from": `app -> analysis -> d
 * The installer contains `config.json` (PIN hash, paths): keep it private.
 
 ## 9. Build, install, versioning
-* `version.js` → `window.WV_VERSION = 'v1.42'` (current, 2026-12-14). Change it there only. `installers/build/build_dryrun.py` reads it and passes it to Inno Setup (`/DAppVer`); the superseded `build_installer.ps1` stamped it into the old exe files; `paths.version()` reads it (on every call) for `/api/ping` and `data.json`.
+* `version.js` → `window.WV_VERSION = 'v1.43'` (current, 2026-12-15). Change it there only. `installers/build/build_dryrun.py` reads it and passes it to Inno Setup (`/DAppVer`); the superseded `build_installer.ps1` stamped it into the old exe files; `paths.version()` reads it (on every call) for `/api/ping` and `data.json`.
 * `build_installer.ps1` zips the folder (without private runtime files) into `WealthView-Installer.exe`; `install_tasks.ps1` creates the shortcut and the server task, and removes the old monthly-reminder task if it exists (the reminder now lives in the dashboard, v1.12).
 * **Logo (v1.18):** the "brain chart" mark. `icons/wealthview.ico` (16 to 256 px) is the favicon (`/favicon.ico`), the shortcut icon and the installer icon; `icons/wealthview.png` is the 256 px picture; `installers/iss/wizard-small.bmp` and `wizard-small-200.bmp` are the corner image of the setup wizard. The old reactor icon is kept as `icons/wv_v1.ico`.
 
@@ -183,6 +183,7 @@ The folders form layers. An arrow means "may import from": `app -> analysis -> d
 | v1.40 | 2026-12-12 | Groceries pop-up wider with a product filter; Top pay leaves out investments and the names in `top_pay_exclude`; live badge for bank accounts when the bank sync worked |
 | v1.41 | 2026-12-14 | shared HUD look (`--hud-*` tokens, bundled IBM Plex Mono) and a demo with made-up names and logos: see section 21 |
 | v1.42 | 2026-12-14 | phone layout: one `@media (max-width:600px)` block at the end of the `<style>` in `wealthview.html`, wider screens unchanged |
+| v1.43 | 2026-12-15 | solid-background button on every pop-up; Airbnb box (bank + PayPal, no double counting) replaces the Cash flow box; Cash flow and Flow buttons on the Over time box |
 
 ## 11. Portfolio analysis (v1.06)
 * `analytics.py` (pure functions, no network): XIRR, price return of today's holdings (shown as "price return", formerly "TWR"), volatility, drawdown, Sharpe/Sortino, correlation, effective number of positions, stress test, target drift, liquidity ladder, PE multiples, costs/TER, tax allowance, real (inflation-adjusted) values over the last 12 months. Each block carries `basis` (`live` / `model` / `estimate` / `n/a`) and `len` (months of history).
@@ -215,6 +216,8 @@ The folders form layers. An arrow means "may import from": `app -> analysis -> d
 * **Ask bar:** `insights.js place()` makes `#chat` the last flex item of `#center` when the grid is `position:fixed` (wide screens) and moves it behind the grid when the page stacks. `renderAll()` detaches and re-attaches it so typed text survives a redraw. `layoutCenter()` lets `#ringWrap` shrink (`flex:0 1 auto`, minimum 12 rem) so the centre column can never grow past the grid. Cause of the old overlay: `#ringWrap` was `flex:none` at 43.4 rem, so on shorter screens the column overflowed under the fixed bar.
 * **Buttons:** microphone above Ask in `#chatBtns` (column), text field 3.4 rem high.
 * **Pop-ups (`.modal`, `.modal.fit`):** `width:min(98vw, max(50vw, 52rem))`, `height:auto`, `max-height:96vh`; charts inside are `clamp(16rem,44vh,34rem)` high instead of filling the window.
+* **Solid pop-ups (v1.43):** `modalShell()` puts an icon button `#msolid` next to Close. It toggles class `solid` on `#modal` (backdrop and window get `var(--bg)`, so numbers behind are hidden). Choice kept in `localStorage` key `wv.solidPop` and used for every later pop-up.
+* **Airbnb box (v1.43, `pAirbnb`, column `#c2`, replaces the Cash flow box `pFlow`).** Data: `data.airbnb.rows` = `[{d, v, cur, src: bank|paypal, t}]` from `wealthview/analysis/airbnb.py` (refresh `finish_data`, tests `tests/test_airbnb.py`). Bank rows naming Airbnb in counterparty or purpose, except rows whose counterparty is PayPal; PayPal rows naming Airbnb that are completed (`Abgeschlossen`), except holds (`Autorisierung`), top-ups (`Bankgutschrift`) and withdrawals (`Abbuchung`). So a PayPal payment counts once. Box: received / paid / net (euro rows only, other currencies listed apart), monthly bars from the first Airbnb month, list of all rows; click = pop-up. Demo shows made-up rows as "StayShare" (no real brand). Cash flow chart (`openFlow`) and the Sankey (`WVF.open`) are now the **Cash flow** and **◈ Flow** buttons on the Over time box (`insights.js pTime`). `pFlow` code stays but is no longer placed.
 * **Example Fund overview:** `wfgLayout(n, width)` (pure, tested by `tests/wfg.test.js`) uses 4 rows (`WFG_ROWS`) for 4 or more companies, columns = ceil(n/4), cell mode `full` / `mid` / `sm` by cell width; the window grows to the cards, nothing scrolls.
 
 ## 15. v1.16 installers and profile
