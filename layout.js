@@ -12,7 +12,7 @@
     { id: 'recent', col: '#c5', needs: ['cash'], dom: ['pRec'] },
     { id: 'top', col: '#c2', needs: ['cash'], dom: ['pTop'] },
     { id: 'spend', col: '#c2', needs: ['cash'], dom: ['pSpend'] },
-    { id: 'flow', col: '#c2', needs: ['cash'], dom: ['pFlow'] },
+    { id: 'airbnb', col: '#c2', needs: ['cash'], dom: ['pAirbnb'] },     // v1.43: replaces the Cash flow box (now buttons on Over time)
     { id: 'ring', col: '#center', dom: ['ringWrap', 'kpiRow'] },
     { id: 'gross', col: '#center', dom: ['pGross'] },
     { id: 'time', col: '#center', dom: ['pTime'] },

@@ -272,3 +272,4 @@ class DataJson(TypedDict, total=False):
     unusual: list[UnusualFinding]
     db: DbBlock | None
     insights: Insights | None
+    airbnb: dict[str, Any] | None

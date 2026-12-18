@@ -31,7 +31,7 @@ from ..data.ingest.paypal import load_paypal_preferring_db, paypal_best_from_db
 from ..data.ingest import db_queries
 from ..data.ingest import quotes
 from ..data.ingest.quotes import live_prices
-from ..analysis import insights, quick, unusual
+from ..analysis import airbnb, insights, quick, unusual
 from ..analysis import insurance as insurance_an
 from . import fund_tools, refresh_stages
 from .refresh_stages import DB_ERRORS
@@ -74,6 +74,7 @@ def finish_data(ctx: RunContext, conn: sqlite3.Connection | None, sync_rep: Sync
     data["db"] = refresh_stages.db_block(conn, sync_rep, cov)
     data["insights"] = run_stage(ctx, "refresh.finish_data.insights", lambda: insights.build(conn, data, rows, today(), spending_rows(rows)) if conn else None,
                                  None, alert=True, msg="Insights could not be computed: ")
+    data["airbnb"] = run_stage(ctx, "refresh.finish_data.airbnb", lambda: airbnb.build(conn), None, errors=(sqlite3.Error,))   # v1.43: Airbnb box
 
 
 def build_reminders(ctx: RunContext, conn: sqlite3.Connection | None, examplefund: ExampleFund | None, examplefund_on: bool = True) -> Reminders | None:
