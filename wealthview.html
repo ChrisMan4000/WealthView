@@ -157,6 +157,9 @@ input:focus{border-color:var(--or)}
 .modal{position:relative;width:min(98vw,max(50vw,52rem));height:auto;max-height:96vh;display:flex;flex-direction:column}
 .modal.fit{width:min(98vw,max(50vw,52rem));height:auto;max-height:96vh}
 .modal .bg{position:absolute;inset:0;pointer-events:none}
+/* v1.43: solid-background toggle (#msolid) - nothing behind the pop-up shows through */
+#modal.solid{background:var(--bg)}#modal.solid .modal{background:var(--bg)}
+#msolid{padding:.25rem .45rem;line-height:0}#msolid svg{display:block}
 .modal .mh{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:1rem 1.6rem .5rem;gap:1rem}
 .modal .mh h3{margin:0;font-weight:400;font-size:1.14rem;letter-spacing:.18em;color:var(--or);text-transform:uppercase}
 .modal .tools{position:relative;z-index:1;display:flex;gap:.4rem;flex-wrap:wrap;padding:0 1.6rem .4rem;align-items:center}

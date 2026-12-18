@@ -159,7 +159,11 @@
 
   /* ================================================== modal */
   function closeModal() { const m = $('#modal'); m.classList.remove('on'); m.innerHTML = ''; }
-  function modalShell(title, badge, size) { const m = $('#modal'); m.innerHTML = `<div class="modal${size === 'fit' ? ' fit' : ''}" id="mdl"><div class="bg"></div><div class="mh"><h3>${title}</h3><div style="display:flex;gap:.6rem;align-items:center">${badge || ''}<button id="mx">Close ✕</button></div></div><div class="tools" id="mtools"></div><div class="mb" id="mbody"></div></div>`; m.classList.add('on'); $('#mx').onclick = closeModal; m.onclick = e => { if (e.target === m) closeModal(); }; frameAll(m); return m; }
+  function modalShell(title, badge, size) { const m = $('#modal'); m.innerHTML = `<div class="modal${size === 'fit' ? ' fit' : ''}" id="mdl"><div class="bg"></div><div class="mh"><h3>${title}</h3><div style="display:flex;gap:.6rem;align-items:center">${badge || ''}<button id="msolid" type="button" title="Solid background: hide the numbers behind this pop-up" aria-label="Solid background"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 14L14 2V14Z" fill="currentColor"/></svg></button><button id="mx">Close ✕</button></div></div><div class="tools" id="mtools"></div><div class="mb" id="mbody"></div></div>`; m.classList.add('on'); $('#mx').onclick = closeModal;
+    /* v1.43: solid-background toggle on every pop-up, remembered in localStorage */
+    const solidSet = on => { m.classList[on ? 'add' : 'remove']('solid'); const b = $('#msolid'); if (b) { b.classList[on ? 'add' : 'remove']('on'); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } };
+    let solid0 = false; try { solid0 = localStorage.getItem('wv.solidPop') === '1'; } catch (e) { } solidSet(solid0);
+    $('#msolid').onclick = () => { const on = !m.classList.contains('solid'); solidSet(on); try { localStorage.setItem('wv.solidPop', on ? '1' : '0'); } catch (e) { } }; m.onclick = e => { if (e.target === m) closeModal(); }; frameAll(m); return m; }
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
   function statsFor(c, kind) {
     const ser = c.series.filter(s => !s.off); if (!ser.length) return '';
@@ -365,6 +369,43 @@
     POST.push(() => { TS($('#spc'), prep(spendRaw(d), S)); $$('#pSpend .tr[data-c]').forEach(r => r.onclick = () => openCat(r.dataset.c)); $('#spt').onclick = () => openSpend(); const cf = $('#catFix'); if (cf) cf.onclick = e => { e.stopPropagation(); WVC.open(); }; const gb = $('#grocBtn'); if (gb) gb.onclick = e => { e.stopPropagation(); WVG.open(); }; $$('#spRate button').forEach(b => b.onclick = e => { e.stopPropagation(); setRate(b.dataset.rate); }); });
     const rows = l12.slice(0, 12).map(([k, v]) => `<div class="tr" style="grid-template-columns:.7rem 1fr auto 3.2rem;padding:.2rem .1rem;font-size:max(var(--minfs,0px),0.768rem)" data-c="${esc(k)}"><span style="background:${colOf(k)};height:.6rem"></span><span>${esc(k)}</span><span class="r wh">${A(v / spd)}</span><span class="r dim">${(v / t12 * 100).toFixed(0)} %</span></div>`).join('');
     return panel('pSpend', '<span id="spt" style="cursor:pointer">Spending by category <b>//</b> monthly' + spanTag(f.months.length) + '</span>', (!window.WVG ? '' : '<button id="grocBtn" title="Groceries: Knuspr orders by category, time, product">🛒 Groceries</button>') + (d.mode === 'demo' || !window.WVC ? '' : '<button id="catFix" title="Correct wrong categories and save rules">✎ Fix categories</button>') + (d.mode === 'demo' ? badge('demo', 'Demo') : srcBadge('gls', d)), `<div style="display:grid;grid-template-columns:1.7fr 1fr;gap:1rem;flex:1;min-height:0"><div class="fill" id="spc" style="min-height:8rem"></div><div style="display:flex;flex-direction:column;min-height:0"><div class="xs dim" style="letter-spacing:.12em;margin-bottom:.3rem;display:flex;align-items:center;gap:.4rem;justify-content:space-between" title="average per ${rlab()}, from the last ${spm} month${spm === 1 ? '' : 's'}"><span>Ø / ${rlab().toUpperCase()} · ${A(t12 / spd)}</span>${rseg('spRate')}</div><div style="overflow:auto">${rows}</div></div></div>`, { style: 'flex:3', heat: heatSpend });
+  }
+  /* v1.43: Airbnb box (replaces the Cash flow box; Cash flow and Flow are buttons on the Over time box now).
+     Rows come from data.airbnb (refresh: wealthview/analysis/airbnb.py, bank + PayPal without double counting); demo mode uses made-up rows under a made-up name. */
+  function airbnbRows(d) {
+    if (d.mode !== 'demo') return d.airbnb && d.airbnb.rows ? d.airbnb.rows : null;
+    const ms = (d.flows && d.flows.months) || [], out = [];
+    ms.slice(-30).forEach((m, i) => { if (i % 4 === 1) out.push({ d: m + '-12', v: 180 + (i * 37) % 260, cur: 'EUR', src: 'bank', t: 'Payout' }); if (i % 7 === 3) out.push({ d: m + '-20', v: -(240 + (i * 53) % 400), cur: 'EUR', src: i % 2 ? 'paypal' : 'bank', t: 'Stay' }); });
+    return out.reverse();
+  }
+  function airbnbRaw(d, rows) {
+    const ms = (d.flows && d.flows.months) || [], idx = {}; ms.forEach((m, i) => idx[m] = i);
+    const inn = ms.map(() => 0), out = ms.map(() => 0);
+    rows.forEach(r => { const i = idx[String(r.d).slice(0, 7)]; if (i == null || r.cur !== 'EUR') return; if (r.v > 0) inn[i] += r.v; else out[i] += -r.v; });
+    const nz = ms.map((_, i) => i).filter(i => inn[i] || out[i]), i0 = nz.length ? Math.max(0, nz[0] - 1) : 0, cut = a => a.slice(i0);   /* axis starts at the first Airbnb month */
+    return { axis: cut(ms), kind: 'flow', series: [{ n: 'Received', c: '#6fbf95', v: cut(inn), type: 'bar', flow: true }, { n: 'Paid', c: '#d98338', v: cut(out), type: 'bar', flow: true }] };
+  }
+  function airbnbTable(rows, n) {
+    const fx = r => r.cur === 'EUR' ? A(r.v) : `<span class="amt">${esc((Math.round(r.v * 100) / 100).toLocaleString('de-DE'))} ${esc(r.cur)}</span>`;
+    return `<div class="tr th" style="grid-template-columns:5.6rem 3.6rem minmax(0,1fr) 6.4rem"><span>Date</span><span>Via</span><span>Type</span><span class="r">Amount</span></div>` + rows.slice(0, n || rows.length).map(r => `<div class="tr" style="grid-template-columns:5.6rem 3.6rem minmax(0,1fr) 6.4rem"><span class="xs">${dfull(r.d)}</span><span class="xs dim">${r.src === 'paypal' ? 'PayPal' : 'Bank'}</span><span class="xs dim" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.t || '')}</span><span class="r ${r.v < 0 ? '' : 'pos'}">${fx(r)}</span></div>`).join('');
+  }
+  function airbnbSums(rows) {
+    const e = rows.filter(r => r.cur === 'EUR'), inn = e.filter(r => r.v > 0).reduce((s, r) => s + r.v, 0), out = e.filter(r => r.v < 0).reduce((s, r) => s - r.v, 0), oth = {};
+    rows.filter(r => r.cur !== 'EUR').forEach(r => { oth[r.cur] = (oth[r.cur] || 0) + r.v; });
+    return { inn, out, net: inn - out, oth: Object.keys(oth).map(k => (Math.round(oth[k] * 100) / 100).toLocaleString('de-DE') + ' ' + k).join(', ') };
+  }
+  function openAirbnb() {
+    const d = S.D, rows = airbnbRows(d) || [], nm = d.mode === 'demo' ? 'StayShare' : 'Airbnb', s = airbnbSums(rows); if (!rows.length) return;
+    openTS({ title: nm + ' · all transactions', type: 'bar', badge: d.mode === 'demo' ? badge('demo', 'Demo') : badge('mix', 'Bank + PayPal'), make: () => airbnbRaw(d, rows),
+      extra: () => `<div class="stats"><div>Transactions<b>${rows.length}</b></div><div>Received<b class="pos">${A(s.inn)}</b></div><div>Paid<b>${A(s.out)}</b></div><div>Net<b class="${cl(s.net)}">${A(s.net)}</b></div>${s.oth ? `<div>Other currency<b style="font-size:1rem">${esc(s.oth)}</b></div>` : ''}</div><div class="tbl" style="max-height:40vh;overflow:auto">${airbnbTable(rows)}</div><p class="xs dim">Bank bookings and completed PayPal payments that name ${nm}. Bank lines that only move money to or from PayPal, card holds and PayPal top-ups are left out, so nothing counts twice. The chart and the totals count euro amounts only.</p>` });
+  }
+  function pAirbnb(d) {
+    const rows = airbnbRows(d), nm = d.mode === 'demo' ? 'StayShare' : 'Airbnb', bd = d.mode === 'demo' ? badge('demo', 'Demo') : badge('mix', 'Bank + PayPal');
+    if (!rows) return panel('pAirbnb', nm + ' <b>//</b> all transactions', bd, '<div class="dim sm">Press <b>Refresh data</b> once: WealthView then collects every Airbnb booking from the bank and PayPal.</div>', { style: 'flex:2.4' });
+    if (!rows.length) return panel('pAirbnb', nm + ' <b>//</b> all transactions', bd, `<div class="empty">No ${nm} bookings found in the bank or PayPal data.</div>`, { style: 'flex:2.4' });
+    const s = airbnbSums(rows);
+    POST.push(() => { TS($('#abc'), prep(airbnbRaw(d, rows), S)); const b = $('#pAirbnb'); if (b) b.onclick = () => openAirbnb(); });
+    return panel('pAirbnb', nm + ' <b>//</b> all transactions · ' + rows.length, bd, `<div class="kpis" style="grid-template-columns:repeat(4,1fr);margin-bottom:.4rem"><div class="kp"><div class="l">Received</div><div class="v pos">${A(s.inn)}</div><div class="s">${s.oth ? '+ ' + esc(s.oth) : 'payouts, refunds'}</div></div><div class="kp"><div class="l">Paid</div><div class="v">${A(s.out)}</div><div class="s">stays</div></div><div class="kp"><div class="l">Net</div><div class="v ${cl(s.net)}">${A(s.net)}</div><div class="s">euro only</div></div><div class="kp"><div class="l">First / last</div><div class="v" style="font-size:1rem">${dfull(rows[rows.length - 1].d).slice(3)} – ${dfull(rows[0].d).slice(3)}</div><div class="s">${rows.length} transactions</div></div></div><div style="display:grid;grid-template-columns:1.3fr 1fr;gap:1rem;flex:1;min-height:0"><div class="fill" id="abc" style="min-height:8rem"></div><div class="tbl" style="overflow:auto;min-height:0">${airbnbTable(rows)}</div></div>`, { cls: 'click', style: 'flex:2.4' });
   }
   function flowRaw(d, from, to) { const f = d.flows, cut = a => a.slice(from || 0, to || undefined); return { axis: cut(f.months), kind: 'flow', series: [{ n: 'Income', c: '#6fbf95', v: cut(f.income), type: 'bar', flow: true }, { n: 'Expenses', c: '#d98338', v: cut(f.expense), type: 'bar', flow: true }, { n: 'Saved (income − expenses)', c: '#22aecf', v: cut(f.savings), type: 'line', flow: true, fixed: true }] }; }
   function pFlow(d) {
@@ -1124,7 +1165,7 @@
     CLS.forEach(k => { const a = d.nw[k]; if (a) { const v = classValues(d)[k]; if (a[a.length - 1] != null) a[a.length - 1] = v; } });
     /* which boxes appear comes from layout.js (profile + screen); each box id maps to its panel builder. Builders run in the v1.15 column order (c1, c2, center, c4, c5). */
     const BUILD = {
-      depot: pDepot, alloc: pAlloc, top: pTop, spend: pSpend, flow: pFlow,
+      depot: pDepot, alloc: pAlloc, top: pTop, spend: pSpend, flow: pFlow, airbnb: pAirbnb,
       ring: d => `<div id="ringWrap" style="height:43.4rem;flex:none">${ringHTML(d)}${wings(d)}</div><div class="kpis" id="kpiRow" style="grid-template-columns:${kpiCols(d)}">${kpiRow(d)}</div>`,
       gross: pGross, time: d => (window.WVI && WVI.pTime(d)) || '', map: pMap,
       examplefund: pWF, crypto: pCB, alt: pAlt, insurance: d => (window.WVINS && WVINS.pIns(d)) || '', typed: pTyped, sources: pSrc, tips: pTips, unusual: d => (window.WVA && WVA.pUnusual(d)) || '', recent: pRecent,
@@ -1132,7 +1173,7 @@
     };
     const prof = S.profile || (window.WVL && WVL.LEGACY), vp = { w: window.innerWidth, h: window.innerHeight };
     /* layout.js missing or broken: fall back to the fixed v1.15 columns so the page still renders */
-    const V115 = [{ dom: '#c5', boxes: ['sources', 'tips', 'unusual', 'recent'] }, { dom: '#c2', boxes: ['top', 'spend', 'flow'] }, { dom: '#center', boxes: ['ring', 'gross', 'time', 'map'] }, { dom: '#c1', boxes: ['depot', 'alloc'] }, { dom: '#c4', boxes: ['examplefund', 'crypto', 'alt'] }];
+    const V115 = [{ dom: '#c5', boxes: ['sources', 'tips', 'unusual', 'recent'] }, { dom: '#c2', boxes: ['top', 'spend', 'airbnb'] }, { dom: '#center', boxes: ['ring', 'gross', 'time', 'map'] }, { dom: '#c1', boxes: ['depot', 'alloc'] }, { dom: '#c4', boxes: ['examplefund', 'crypto', 'alt'] }];
     const lay = window.WVL ? WVL.place(prof, vp) : V115, picked = window.WVL ? WVL.pickBoxes(prof, vp) : ['chat'];
     document.body.classList.toggle('nochat', !picked.includes('chat'));
     const chatEl = $('#chat'); if (chatEl && chatEl.remove) chatEl.remove();         /* the ask bar lives inside #center on wide screens: keep it (and what was typed) across the redraw */
@@ -1260,6 +1301,6 @@
     let TIER = tierKey(), TIER_T = null;
     window.addEventListener('resize', () => { clearTimeout(TIER_T); TIER_T = setTimeout(() => { const k = tierKey(); if (k !== TIER) { TIER = k; if (S.D && !$('#modal').classList.contains('on')) { try { renderAll(); } catch (e) { } } } }, 250); });
   }
-  window.WV = { wfgLayout, pSrc, pAlt, S, panel, infoModal, modalShell, TS, A, eur, pct, cl, esc, badge, srcBadge, logo, renderAll, POST, $, $$, kfmt, openMerchant, openEntity, openCat, openBookings, openTS, api, server, PAL, GREY, MON, redrawFlowBox, closeModal, reloadData, loadReal, lockInput, lockModal, loadWatch };
+  window.WV = { wfgLayout, pSrc, pAlt, S, panel, infoModal, modalShell, TS, A, eur, pct, cl, esc, badge, srcBadge, logo, renderAll, POST, $, $$, kfmt, openMerchant, openEntity, openCat, openBookings, openTS, api, server, PAL, GREY, MON, redrawFlowBox, openFlow, closeModal, reloadData, loadReal, lockInput, lockModal, loadWatch };
   window.addEventListener('DOMContentLoaded', init);
 })();

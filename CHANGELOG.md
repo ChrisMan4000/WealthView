@@ -2,6 +2,11 @@
 
 The version number lives in one file, `version.js`, and is shown in the dashboard header, browser tab, intro, lock window and installer.
 
+## v1.43 (2026-12-15)
+- **Solid pop-ups.** An icon button next to Close makes the background of a pop-up solid, so the numbers behind it are hidden. The choice is remembered.
+- **Airbnb box.** All Airbnb bookings from the bank and PayPal in one box: received, paid, net, monthly bars and the full list. A PayPal payment and its bank debit count once. It replaces the Cash flow box; the demo shows invented rows under a made-up name.
+- **Over time** has two new buttons, **Cash flow** and **Flow**, which open the charts of the old Cash flow box.
+
 ## v1.42 (2026-12-14)
 - **iPhone layout.** On phones the header and buttons wrap, the ring fills the screen width with its text inside, and charts are taller. Nothing scrolls sideways any more. Wider screens look the same as before.
 
