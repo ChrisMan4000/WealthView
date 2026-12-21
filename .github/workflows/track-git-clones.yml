@@ -1,7 +1,7 @@
 name: Track Git Clones
 
 # GitHub only keeps 14 days of clone numbers.
-# This saves them daily into stats/clones.csv so they never get lost.
+# This saves them daily into stats/clones.csv on the "stats" branch so they never get lost.
 
 on:
   schedule:
@@ -16,6 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: stats   # numbers live on their own branch, so main keeps one author
 
       - name: Fetch and merge clone numbers
         env:
