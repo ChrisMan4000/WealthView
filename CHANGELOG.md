@@ -2,6 +2,11 @@
 
 The version number lives in one file, `version.js`, and is shown in the dashboard header, browser tab, intro, lock window and installer.
 
+## v1.44 (2026-12-20)
+- **HUD settings.** A gear button top left opens SYSTEM SETTINGS, like the J.A.R.V.I.S. HUD: map frame rate (60 / 30 / 10 / 1 fps), glow, blinking lights, spinning ring and scan lines on or off, how often quotes, watched shares and live connections update, pause while the tab is hidden, plus ECO and RESET. Saved per browser. The defaults look the same as before.
+- **Top bar buttons** in J.A.R.V.I.S. style (cyan, amber on hover, amber fill when selected, range buttons joined).
+- **Less CPU.** The glow check no longer runs every second for the clock. In a demo test the main thread was about 24 % busy with the defaults, about 7 % with ECO and about 4 % with ECO + 1 fps.
+
 ## v1.43 (2026-12-15)
 - **Solid pop-ups.** An icon button next to Close makes the background of a pop-up solid, so the numbers behind it are hidden. The choice is remembered.
 - **Airbnb box.** All Airbnb bookings from the bank and PayPal in one box: received, paid, net, monthly bars and the full list. A PayPal payment and its bank debit count once. It replaces the Cash flow box; the demo shows invented rows under a made-up name.

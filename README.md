@@ -27,7 +27,7 @@ It is the sibling of [IronMan-JARVIS](https://github.com/ChrisMan4000/IronMan-JA
   <sub><a href="https://github.com/ChrisMan4000/WealthView/releases">all releases</a> &middot; SHA-256 below</sub>
 </p>
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-v1.43-0a84ff?style=flat-square">
+  <img alt="version" src="https://img.shields.io/badge/version-v1.44-0a84ff?style=flat-square">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-brightgreen?style=flat-square">
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows-0078d4?style=flat-square&logo=windows">
   <img alt="python" src="https://img.shields.io/badge/python-3.10%2B-3776ab?style=flat-square&logo=python&logoColor=white">
@@ -43,8 +43,8 @@ It is the sibling of [IronMan-JARVIS](https://github.com/ChrisMan4000/IronMan-JA
 
 | | |
 |---|---|
-| **[WealthView-Installer.exe](https://github.com/ChrisMan4000/WealthView/releases/latest/download/WealthView-Installer.exe)** | Windows setup wizard (Inno Setup), v1.43, about 3.0 MB |
-| SHA-256 | `0ee13fd6174cf913ccd78e34d7f3ab3c8051cd248618329dd2260bdd1a54db97` |
+| **[WealthView-Installer.exe](https://github.com/ChrisMan4000/WealthView/releases/latest/download/WealthView-Installer.exe)** | Windows setup wizard (Inno Setup), v1.44, about 3.0 MB |
+| SHA-256 | `644efce4dd7193789b34fadbacf25a755a5c122dd3149137b1434ca8611f1f78` |
 
 The wizard checks your PC (Python 3.10+, optional LM Studio for the Ask box), asks which folders hold your bank exports, your residence (for the tax estimate) and a password (4 to 1024 characters), and adds a desktop shortcut. It appears in *Windows Settings > Apps*; uninstall can keep or delete your data. The public edition contains **no personal data**.
 

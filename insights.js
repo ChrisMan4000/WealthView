@@ -234,7 +234,7 @@
       r.onend = () => { A.rec = null; mic.classList.remove('on'); inp.focus(); };
       try { r.start(); A.rec = r; mic.classList.add('on'); } catch (e) { A.rec = null; }
     };
-    window.addEventListener('resize', place); setInterval(sync, 1000); sync(); place();
+    window.addEventListener('resize', place); setInterval(() => { if (!(document.hidden && !(window.WVH && window.WVH.hidden === false))) sync(); }, 1000); sync(); place();
   }
   /* wide screen: the bar is the LAST ITEM of the centre column, so the boxes above it give up space instead of running underneath it;
      stacked screens: it sits in the flow after the grid. (Before v1.17 it was position:fixed over the bottom of the centre column.) */

@@ -30,7 +30,9 @@
       el.classList.remove('pos', 'neg'); g.cls.split(' ').forEach(c => el.classList.add(c)); if (g.style) el.style.cssText += ';' + g.style; el.dataset.glDone = '1';
     });
   }
-  let glowQ = 0; new MutationObserver(() => { if (!glowQ) glowQ = requestAnimationFrame(() => { glowQ = 0; glowPass(); }); }).observe(document.documentElement, { childList: true, subtree: true });
+  /* v1.44: skip the glow scan for the clock / Ask-status ticks (text only, every second) */
+  const glowNeed = m => !(m.target.closest && m.target.closest('#hd,#chatSt')) && [...m.addedNodes].some(n => n.nodeType === 1);
+  let glowQ = 0; new MutationObserver(ms => { if (glowQ || !ms.some(glowNeed)) return; glowQ = requestAnimationFrame(() => { glowQ = 0; glowPass(); }); }).observe(document.documentElement, { childList: true, subtree: true });
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const mlab = m => MON[+m.slice(5, 7) - 1] + ' ' + m.slice(2, 4);
   const CLS = ['Real estate', 'Securities', 'Private equity', 'Cash', 'Crypto'];
@@ -697,7 +699,7 @@
     }
     MAP.home = HOME0; MAP.nodes = mapDemo(); MAP.total = MAP.nodes.reduce((s, x) => s + x.n, 0); MAP.countries = 1; MAP.err = null; MAP.sig = null; return true;
   }
-  (async function mapLoop() { for (; ;) { try { if (S.mode === 'real' && S.token && !document.hidden) { const t0 = Date.now(), ok = await mapPoll(true); if (!ok || !MAP.sig) await sleep(5000); else if (Date.now() - t0 < 300) await sleep(1000); } else await sleep(3000); } catch (e) { await sleep(5000); } } })();
+  (async function mapLoop() { for (; ;) { try { const lv = (window.WVH && window.WVH.live) || 'live'; if (S.mode === 'real' && S.token && !document.hidden && lv !== 'off') { if (lv === '30') { await mapPoll(false); await sleep(30000); } else { const t0 = Date.now(), ok = await mapPoll(true); if (!ok || !MAP.sig) await sleep(5000); else if (Date.now() - t0 < 300) await sleep(1000); } } else await sleep(3000); } catch (e) { await sleep(5000); } } })();
   function mapDraw(t) {
     const cv = $('#mapC'); if (!cv || document.hidden) return;
     const box = cv.parentElement, W = box.clientWidth, H = box.clientHeight; if (W < 80 || H < 60) return;
@@ -1280,21 +1282,30 @@
   }
   /* ================================================== boot */
   function tick() { const n = new Date(); $('#clock').textContent = n.toLocaleTimeString('de-DE'); $('#date').textContent = n.toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }).toUpperCase(); }
+  /* v1.44 HUD settings (hud-settings.js, window.WVH): pause while the tab is hidden, timers with a changeable interval (0 = off) */
+  const hidPause = () => document.hidden && !(window.WVH && window.WVH.hidden === false);
+  function every(ms, fn) {
+    let due = false; const run = () => { due = false; fn(); };
+    (function go() { const v = ms(); setTimeout(() => { if (ms() > 0) { if (hidPause()) due = true; else run(); } go(); }, v > 0 ? v : 30000); })();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && due) run(); });
+  }
+  const privToggle = () => { const on = document.body.classList.toggle('priv'); $('#bPriv').classList.toggle('on', on); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
   function init() {
     const st = document.createElement('style'); st.textContent = '.priv .fill svg,.priv #ringBox,.priv .wing b,.priv .kp .v{filter:blur(.5rem)}.priv .nb svg,.priv .nb .fill svg,.priv .nb .kp .v,.priv .nb.fill svg{filter:none}.priv .nb text.amt{filter:blur(.45rem)}'; document.head.appendChild(st);
-    setInterval(() => { if (S.D && S.mode === 'real') setStatus(); }, 5000); new ResizeObserver(() => fitRing()).observe(document.body); mapLoad(); mapPoll(); let fr = 0; (function lp(t) { try { mapDraw(t); if (++fr % 20 === 0) fitRing(); } catch (e) { } requestAnimationFrame(lp); })(0); if (/^https?:/.test(location.protocol)) {      /* heartbeat: the local server stops itself when this page is closed */
+    setInterval(() => { if (S.D && S.mode === 'real' && !hidPause()) setStatus(); }, 5000); new ResizeObserver(() => fitRing()).observe(document.body); mapLoad(); mapPoll(); let mt = -1e9, ft = 0; (function lp(t) { try { const f = (window.WVH && window.WVH.fps) || 60; if (f >= 60 || t - mt >= 1000 / f - 4) { mt = t; mapDraw(t); } if (t - ft > (f >= 60 ? 333 : 2000)) { ft = t; fitRing(); } } catch (e) { } requestAnimationFrame(lp); })(0); if (/^https?:/.test(location.protocol)) {      /* heartbeat: the local server stops itself when this page is closed */
       const CID = Math.random().toString(36).slice(2, 12), hb = () => fetch('/api/hb?id=' + CID, { cache: 'no-store' }).then(r => { if (r.ok) { S.rxAt = Date.now(); S.rxErr = null; } }).catch(() => { S.rxErr = Date.now(); }).then(() => { if (S.D && S.mode === 'real') setStatus(); });
       hb(); setInterval(hb, 10000); window.addEventListener('pagehide', () => { try { navigator.sendBeacon('/api/bye?id=' + CID); } catch (e) { } });
     }
-    { const v = $('#ver'); if (v) v.textContent = window.WV_VERSION || ''; } S.DEMO = window.makeDemo(); S.D = S.DEMO; tick(); setInterval(tick, 1000); renderAll(); if (S.token) loadReal(false, true); else playIntro(1);
+    { const v = $('#ver'); if (v) v.textContent = window.WV_VERSION || ''; } S.DEMO = window.makeDemo(); S.D = S.DEMO; tick(); setInterval(() => { if (!hidPause()) tick(); }, 1000); renderAll(); if (S.token) loadReal(false, true); else playIntro(1);
     $$('#ctl [data-r]').forEach(b => b.onclick = () => { S.range = b.dataset.r; renderAll(); });
     $('#bGran').onclick = () => { S.gran = S.gran === 'M' ? 'Y' : 'M'; renderAll(); };
-    $('#bPriv').onclick = () => document.body.classList.toggle('priv'); $('#bFs').onclick = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => { }); else document.exitFullscreen(); };
+    $('#bPriv').onclick = privToggle; $('#bFs').onclick = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => { }); else document.exitFullscreen(); };
     $('#bLock').onclick = () => { if (S.mode === 'demo') { if (S.token) loadReal(false); else lockModal(); } else toDemo(); };
     $('#bRefresh').onclick = () => { if (S.mode === 'real') loadReal(true); };
     $('#bSetup').onclick = () => { if (S.mode === 'real') openSetup(); };
-    document.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === 'p' || e.key === 'P') document.body.classList.toggle('priv'); if ((e.key === 'r' || e.key === 'R') && S.mode === 'real' && !e.ctrlKey) loadReal(true); if (e.key === 'f' || e.key === 'F') $('#bFs').click(); });
-    setInterval(quickUpdate, 300000); setInterval(() => loadWatch(), 60000);
+    document.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === 'p' || e.key === 'P') privToggle(); if ((e.key === 'r' || e.key === 'R') && S.mode === 'real' && !e.ctrlKey) loadReal(true); if (e.key === 'f' || e.key === 'F') $('#bFs').click(); });
+    every(() => (window.WVH ? window.WVH.quick : 5) * 60000, quickUpdate); every(() => (window.WVH ? window.WVH.watch : 1) * 60000, () => loadWatch());
     /* frames and charts follow via ResizeObserver; v1.22: when the screen changes its column layout (a tablet turned, a window made narrow),
        the boxes are placed again, because two-column screens stack the side columns differently */
     const tierKey = () => { const w = window.innerWidth, h = window.innerHeight; return w / h > 2.2 ? 'u' : w <= 900 ? 'c' : w <= 1900 ? 'l' : 'd'; };
