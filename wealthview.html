@@ -43,8 +43,13 @@ input:focus{border-color:var(--or)}
 #title h1{margin:0;font-weight:400;font-size:2.1rem;letter-spacing:.62em;color:var(--or);text-shadow:0 0 .8rem rgba(255,154,61,.45);padding-left:.62em}
 #title .s1{margin-top:.28rem;font-size:max(var(--minfs,0px),0.875rem);letter-spacing:.2em;color:var(--hud-text);text-transform:uppercase}
 #title .s2{font-size:max(var(--minfs,0px),0.72rem);letter-spacing:.16em;color:var(--dim);margin-top:.1rem}
-#ctl{position:absolute;left:1.6rem;top:.8rem;display:flex;flex-direction:column;align-items:flex-start;gap:.4rem}
+#ctl{position:absolute;left:5.1rem;top:.8rem;display:flex;flex-direction:column;align-items:flex-start;gap:.4rem}
 #ctl .row{display:flex;gap:.4rem;align-items:center}
+/* v1.44: top bar like the J.A.R.V.I.S. HUD: gear top left (hud-settings.js), cyan buttons, amber hover, selected = amber outline + 20 % amber fill, range buttons joined */
+#hd button{color:var(--hud-cyan);background:rgba(0,16,26,.8);border:1px solid rgba(25,211,255,.4)}
+#hd button:hover{border-color:var(--hud-amber);color:var(--hud-amber)}
+#hd button.on{background:rgba(255,154,61,.2);border-color:var(--hud-amber);color:var(--hud-amber)}
+#ctl .seg{display:inline-flex}#ctl .seg button+button{margin-left:-1px}#ctl .seg button.on,#ctl .seg button:hover{position:relative;z-index:1}
 #stat{font-size:max(var(--minfs,0px),0.72rem);letter-spacing:.14em;color:var(--dim)}
 .dot{display:inline-block;width:.5rem;height:.5rem;border-radius:50%;background:var(--or);margin-right:.4rem;box-shadow:0 0 .5rem var(--or)}
 .dot.live{background:var(--gr);box-shadow:0 0 .5rem var(--gr);animation:pl 1.8s infinite}
@@ -362,7 +367,7 @@ body.nochat #chat{display:none !important}
   <div id="title"><h1>WEALTHVIEW</h1><div class="s1" id="s1">&nbsp;</div><div class="s2">A private overview of your investments and savings · <span id="ver" title="WealthView version"></span></div></div>
   <div id="ctl">
     <div class="row">
-      <button id="bRange1" data-r="1Y">1Y</button><button id="bRange3" data-r="3Y">3Y</button><button id="bRange5" data-r="5Y">5Y</button><button id="bRangeM" data-r="MAX">MAX</button>
+      <span class="seg"><button id="bRange1" data-r="1Y">1Y</button><button id="bRange3" data-r="3Y">3Y</button><button id="bRange5" data-r="5Y">5Y</button><button id="bRangeM" data-r="MAX">MAX</button></span>
       <span style="width:.6rem"></span>
       <button id="bGran" title="Monthly / yearly view of all charts">Monthly</button>
       <button id="bPriv" title="Blur all amounts (P)">Blur</button>
@@ -398,6 +403,7 @@ body.nochat #chat{display:none !important}
 <script src="catrules.js" onerror="void 0"></script>
 <script src="groceries.js" onerror="void 0"></script>
 <script src="insurance.js" onerror="void 0"></script>
+<script src="hud-settings.js"></script>
 <script src="setup.js" onerror="void 0"></script>
 <script src="wv.js"></script>
 </body></html>
