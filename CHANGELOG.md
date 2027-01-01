@@ -2,6 +2,15 @@
 
 The version number lives in one file, `version.js`, and is shown in the dashboard header, browser tab, intro, lock window and installer.
 
+## v1.46 (2027-01-01)
+Includes v1.45, which was not published on its own.
+- **Groceries straight from Knuspr.** Click **Connect Knuspr** in the Groceries pop-up once and sign in on Knuspr's own page. New orders with their products then load by themselves. WealthView only reads, never sees your password and keeps the sign-in in the Windows Credential Manager. Order files exported from Knuspr (`.xlsx`) work too: set their folder as `knuspr_dir` in `config.json`.
+- **Scanned PDFs are read.** Fund reports and insurance papers without readable text go through the OCR built into Windows, also when a page is tilted or upside down. Nothing leaves the PC. A fund value read this way is marked "read from a scan, please check".
+- **Company facts for fund companies.** Headquarters, employees, founding year, management and fund round can be stored in the fund file and show in the cards and the pop-up.
+- **Bank sync package included.** Setup installs `python-fints`, which the automatic bank sync needs, from pypi.org. Without internet, setup finishes and shows the command for later.
+- **Refresh fixes.** The Refresh data button no longer stays grey when the fund file is missing, the insurance reader no longer locks the database, and a full refresh may take 10 minutes (was 4).
+- **New fonts.** Saira Condensed for titles and Geist for sentences, bundled like IBM Plex Mono.
+
 ## v1.44 (2026-12-20)
 - **HUD settings.** A gear button top left opens SYSTEM SETTINGS, like the J.A.R.V.I.S. HUD: map frame rate (60 / 30 / 10 / 1 fps), glow, blinking lights, spinning ring and scan lines on or off, how often quotes, watched shares and live connections update, pause while the tab is hidden, plus ECO and RESET. Saved per browser. The defaults look the same as before.
 - **Top bar buttons** in J.A.R.V.I.S. style (cyan, amber on hover, amber fill when selected, range buttons joined).

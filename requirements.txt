@@ -5,6 +5,8 @@
 #   * Windows (the desktop shortcut, scheduled task, registry lookup of the Coinbase key and the installer are Windows-only)
 #   * Node.js 18 or newer - only for the Coinbase balances (coinbase_fetch.mjs); everything else works without it
 #
+# Optional: fints (python-fints) - only for the automatic bank sync; the installer adds it (pip install --user fints)
+#
 # Developer tools (lint, security and type checks) are in requirements-dev.txt.
 #
 # Optional (not needed to run): the world-map box can read a local IP-location database (config "geo_db") when this package is installed

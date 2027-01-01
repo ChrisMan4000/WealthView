@@ -83,7 +83,7 @@
     const dd = (a, b) => Math.round((dOf(b) - dOf(a)) / 864e5), gaps = days.slice(1).map((d, i) => dd(days[i], d)), srt = [...gaps].sort((a, b) => a - b), med = srt[Math.floor(srt.length / 2)], avg = gaps.reduce((a, b) => a + b, 0) / gaps.length;
     const bins = [['1', 1, 1], ['2', 2, 2], ['3', 3, 3], ['4-5', 4, 5], ['6-7', 6, 7], ['8-10', 8, 10], ['11-14', 11, 14], ['15-21', 15, 21], ['22-30', 22, 30], ['31+', 31, 1e9]].map(([l, a, b]) => [l, gaps.filter(g => g >= a && g <= b).length]), mx = Math.max(1, ...bins.map(b => b[1]));
     let s = ''; const bw = 60; bins.forEach(([l, n], i) => { const h = n / mx * 110; s += `<rect x="${i * bw + 8}" y="${125 - h}" width="${bw - 16}" height="${h}" fill="var(--or)" opacity=".8"><title>${l} days between orders: ${n}×</title></rect><text x="${i * bw + bw / 2}" y="${140}" text-anchor="middle" font-size="10" fill="var(--dim)">${l}</text><text x="${i * bw + bw / 2}" y="${120 - h}" text-anchor="middle" font-size="10" fill="var(--tx)">${n || ''}</text>`; });
-    const g = {}; for (const x of v.it) { const k = x.p[0].trim().toLowerCase(), o = g[k] = g[k] || { n: x.p[0], c: x.cat, d: new Set() }; o.d.add(x.o[1].slice(0, 10)); }
+    const g = {}; for (const x of v.it) { if (!D.demo && x.pid === 0) continue; const k = x.p[0].trim().toLowerCase(), o = g[k] = g[k] || { n: x.p[0], c: x.cat, d: new Set() }; o.d.add(x.o[1].slice(0, 10)); }
     const reg = Object.values(g).filter(o => o.d.size >= 4).map(o => { const d = [...o.d].sort(); return { n: o.n, c: o.c, k: d.length, every: dd(d[0], d[d.length - 1]) / (d.length - 1), last: d[d.length - 1] }; }).sort((a, b) => a.every - b.every).slice(0, SN);
     const k = (l, val) => `<div>${l}<b>${val}</b></div>`;
     return `<div class="stats">${k('Order every', '≈ ' + avg.toFixed(1).replace('.', ',') + ' days')}${k('Median gap', med + ' days')}${k('Shortest gap', srt[0] + ' day' + (srt[0] === 1 ? '' : 's'))}${k('Longest gap', srt[srt.length - 1] + ' days')}${k('Order days', days.length)}</div>
@@ -93,7 +93,7 @@
   }
 
   function products(v) {
-    const t = {}; for (const x of v.it) { const k = x.p[0].trim().toLowerCase(), p = t[k] = t[k] || { p: x.p, cat: x.cat, ords: new Set(), q: 0, e: 0, last: '', ids: new Set() }; p.ords.add(x.o[0]); p.ids.add(x.pid); p.q += x.q || 0; p.e += x.e; if (x.o[1] > p.last) p.last = x.o[1]; }
+    const t = {}; for (const x of v.it) { if (!D.demo && x.pid === 0) continue; const k = x.p[0].trim().toLowerCase(), p = t[k] = t[k] || { p: x.p, cat: x.cat, ords: new Set(), q: 0, e: 0, last: '', ids: new Set() }; p.ords.add(x.o[0]); p.ids.add(x.pid); p.q += x.q || 0; p.e += x.e; if (x.o[1] > p.last) p.last = x.o[1]; }
     const rows = Object.values(t).map(p => ({ ...p, n: p.ords.size })).sort((a, b) => pTab === 'spend' ? b.e - a.e : b.n - a.n || b.e - a.e).slice(0, PN);
     const img = p => imgs && D && D.demo && window.demoLogo ? `<img src="${window.demoLogo(p.p[0], 'pack')}" alt="" style="width:2.4rem;height:2.4rem;object-fit:contain;border-radius:.2rem">` : imgs && p.p[1] ? `<img src="${LOGOS[[...p.ids].find(i => LOGOS[i])] ? 'data:image/jpeg;base64,' + LOGOS[[...p.ids].find(i => LOGOS[i])] : CDN + esc(p.p[1])}" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:2.4rem;height:2.4rem;object-fit:contain;background:#fff;border-radius:.2rem">` : `<span style="font-size:1.4rem">${ICON[p.cat] || '📦'}</span>`;
     return `<div class="htools" style="margin-bottom:.4rem"><button data-pt="spend" class="${pTab === 'spend' ? 'on' : ''}">Top by spend</button><button data-pt="freq" class="${pTab === 'freq' ? 'on' : ''}">Top by frequency</button><span class="sep"></span><button id="gimg" class="${imgs ? 'on' : ''}" title="Product pictures are loaded from cdn.knuspr.de">Pictures</button></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 1.2rem">` +
@@ -135,8 +135,24 @@
   function tools() {
     const yrs = [...new Set(D.orders.map(o => o[1].slice(0, 4)))].sort();
     const g = [['year', 'Yearly'], ['month', 'Monthly'], ['week', 'Weekly'], ['day', 'Daily']], r = [['all', 'All time'], ['l12', 'Last 12 months'], ...yrs.reverse().map(y => [y, y])];
-    const t = document.getElementById('mtools'); t.innerHTML = r.map(([k, l]) => `<button data-r="${k}" class="${range === k ? 'on' : ''}">${l}</button>`).join('') + '<span class="sep"></span>' + g.map(([k, l]) => `<button data-g="${k}" class="${gran === k ? 'on' : ''}">${l}</button>`).join('');
-    t.querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.r) range = b.dataset.r; if (b.dataset.g) gran = b.dataset.g; tools(); paint(); });
+    const t = document.getElementById('mtools'); t.innerHTML = r.map(([k, l]) => `<button data-r="${k}" class="${range === k ? 'on' : ''}">${l}</button>`).join('') + '<span class="sep"></span>' + g.map(([k, l]) => `<button data-g="${k}" class="${gran === k ? 'on' : ''}">${l}</button>`).join('') + (D.demo ? '' : '<span class="sep"></span>' + (D.knuspr ? '<button id="gkn" title="Signed in at Knuspr. Click to sign in again">Knuspr connected</button>' : '<button id="gkn" title="Sign in on the Knuspr page; WealthView never sees the password">Connect Knuspr</button>'));
+    const kn = t.querySelector('#gkn'); if (kn) kn.onclick = connect;
+    t.querySelectorAll('button:not(#gkn)').forEach(b => b.onclick = () => { if (b.dataset.r) range = b.dataset.r; if (b.dataset.g) gran = b.dataset.g; tools(); paint(); });
+  }
+
+  async function connect() {   // Knuspr's own login page in a new tab; the tab is opened at once, otherwise the browser blocks it
+    const tab = window.open('about:blank', '_blank');
+    try { const r = await W().api('/api/knuspr/connect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); if (!r.ok) throw new Error(r.error || 'could not connect'); if (tab) tab.location.href = r.url; else location.href = r.url; }
+    catch (e) { if (tab) tab.close(); return note(e.message); }
+    window.addEventListener('focus', () => { if (document.getElementById('gkn')) open(); }, { once: true });      // back from the login tab: fetch the orders
+  }
+  function note(text) { const b = document.getElementById('gkn'); if (b) b.textContent = text; }
+  async function sync() {   // after the stored orders are drawn: ask Knuspr for new ones, draw again only when something came
+    note('Knuspr: looking for new orders …');
+    try { const r = await W().api('/api/knuspr/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); if (!r.ok) throw new Error(r.error || 'Knuspr could not be read');
+      if (r.added || r.filled || r.pictures) { const d = await W().api('/api/groceries'); if (d.ok && !d.empty && document.getElementById('gkn')) { D = d; tools(); paint(); } }
+      note('Knuspr up to date' + (r.added ? ' · ' + r.added + ' new' : '')); }
+    catch (e) { note(e.message); }
   }
 
   function css() {
@@ -164,7 +180,7 @@
     const demo = w.S && w.S.D && w.S.D.mode === 'demo'; w.modalShell('Groceries · Knuspr', demo ? w.badge('demo', 'Demo') : w.badge('static', 'Database'), 'wide'); const mb = document.getElementById('mbody'); mb.innerHTML = '<div class="dim sm">Loading…</div>';
     document.getElementById('mdl').style.width = 'min(98vw,124rem)';
     try { const r = demo ? demoData() : await w.api('/api/groceries'); if (!r.ok) throw new Error(r.error || 'could not load'); if (r.empty) { mb.innerHTML = '<div class="empty">No grocery orders in the database yet. Import a Knuspr export first (see docs: "WealthView - v1.29 changes").</div>'; return; }
-      D = r; if (!demo) w.api('/api/groceries/logos').then(l => { if (l && l.logos) { LOGOS = l.logos; paint(); } }).catch(() => { }); gran = 'month'; range = 'all'; cat = null; prod = null; tools(); paint(); }
+      D = r; if (!demo) w.api('/api/groceries/logos').then(l => { if (l && l.logos) { LOGOS = l.logos; paint(); } }).catch(() => { }); gran = 'month'; range = 'all'; cat = null; prod = null; tools(); paint(); if (D.knuspr) sync(); }
     catch (e) { mb.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
   }
   window.WVG = { open };

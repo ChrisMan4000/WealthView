@@ -1,7 +1,7 @@
 """Insurance folders (v1.33): every sub-folder of an insurance folder is one contract group (company / product); loose PDFs in the folder itself
 are one group each. The folders are read READ-ONLY. A group is read again only when one of its files is new or changed (name, size, time).
 Part 1 here: scan, PDF text, plain regex extraction, database. The optional local-model reader and the dashboard block are in analysis/insurance.py.
-Standard library only (PDF text through fund_files.pdf_text: pdftotext, pypdf or the built-in reader)."""
+Standard library only (PDF text through fund_files.pdf_text: pdftotext, pypdf or the built-in reader; scans through the Windows OCR)."""
 from __future__ import annotations
 import datetime as dt
 import hashlib, json, re, sqlite3
@@ -15,6 +15,8 @@ MAX_FILES_PER_GROUP = 3          # the newest few contract documents of a group 
 MAX_CHARS_PER_FILE = 30000
 MAX_GROUPS = 60
 ANALYSIS_VERSION = 3            # part of every group signature: a change of the reading rules makes all groups read again once
+OLD_NO_TEXT = "No readable text in the files (scans without a text layer)."      # written before OCR existed: such a group is read once more
+NO_TEXT = "No readable text in the files, also not with OCR."
 STALE_DAYS = 730                 # no end date and no paper for two years: not counted as active
 SHAKY_DAYS = 548                 # the model says "not in force" but a paper is younger than this: believe the folder, not the model
 SKIP_NAMES = re.compile(r"beratungsprotokoll|beratungsverzicht|widerruf|einkommen|erwerbsbiografie|zuzahlung|resume|kuendigungshilfe", re.I)
@@ -114,7 +116,7 @@ def pick_docs(files: list[Path]) -> list[Path]:
 
 
 def read_group_text(files: list[Path], reader: Callable[[Path], str] | None = None) -> list[tuple[str, str]]:
-    """[(file name, text)] of the picked documents (empty text for a scan without a text layer is dropped)."""
+    """[(file name, text)] of the picked documents (a document without readable text, also after OCR, is dropped)."""
     out: list[tuple[str, str]] = []
     reader = reader or pdf_text
     for p in pick_docs(files):
@@ -298,6 +300,8 @@ def sync(conn: sqlite3.Connection, folders: list[str], today: dt.date, now: str,
     ensure(conn)
     rep: dict[str, Any] = dict(groups=0, analysed=0, unchanged=0, pending_model=0, errors=[], folders=0)
     known = stored_sigs(conn)
+    for r in conn.execute("SELECT gkey FROM insurances WHERE summary=?", (OLD_NO_TEXT,)).fetchall():
+        known[r[0]] = ("", known[r[0]][1])
     keep: set[str] = set()
     for fld in folders:
         root = Path(fld)
@@ -347,8 +351,9 @@ def sync(conn: sqlite3.Connection, folders: list[str], today: dt.date, now: str,
             if g.startswith("file: "):
                 rec["name"] = f"{rec.get('company') or ''} {rec.get('kind') or 'insurance'}".strip()
             if not docs:
-                rec["summary"] = rec.get("summary") or "No readable text in the files (scans without a text layer)."
+                rec["summary"] = rec.get("summary") or NO_TEXT
             save_group(conn, gkey, str(root), files, sig, rec, now)
+            conn.commit()       # per group: the next group may wait minutes for the model, and an open transaction would lock the database for every refresh
             rep["analysed"] += 1
     drop_missing(conn, keep) if rep["folders"] else None
     conn.commit()

@@ -276,7 +276,7 @@ def build_assets_block(conn: sqlite3.Connection, today: dt.date, fetch: Callable
                 note = rd.get("note")
                 if rd.get("value") is not None:
                     cv, asof, points = float(rd["value"]), rd.get("date"), [(d, v) for d, v in rd.get("series", [])]
-                    basis = f"report {rd.get('file', '')} of {asof}".strip()
+                    basis = f"report {rd.get('file', '')} of {asof}".strip() + (" (read from a scan, please check)" if rd.get("ocr") else "")
             if cv is None and f.get("isin") and f.get("units") and isin_price:
                 q = isin_price(f["isin"])
                 if q:

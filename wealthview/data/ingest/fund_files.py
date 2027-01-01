@@ -6,7 +6,8 @@ Three readers, tried in this order for every file:
   3. llm_extract  - any other layout: the local LM Studio model is asked to read the relevant lines and answer with JSON. Its answer is only
                     accepted when the number really stands in the text (so it cannot make one up) and passes the sanity check.
 Nothing leaves the computer: the text goes to the LM Studio server on this machine (the `ask` function the caller passes in), never to the web.
-Standard library only; PDF text comes from pdftotext or pypdf when they are installed, else from a small built-in reader."""
+Standard library only; PDF text comes from pdftotext or pypdf when they are installed, else from a small built-in reader.
+A PDF without readable text (a scan) is read by the OCR engine built into Windows (ocr.py)."""
 from __future__ import annotations
 import csv
 import datetime as dt
@@ -19,9 +20,11 @@ import zlib
 from pathlib import Path
 from typing import Any, Callable
 
+from . import ocr
 
 MAX_FILES = 60
 MAX_TEXT = 6500                 # characters sent to the model
+MIN_LETTERS = 50                # fewer letters than this in a whole PDF = a scan without a text layer
 SANITY_X = 20.0                 # a value more than 20 times what was paid in is probably the whole fund, not the person's share
 _MONTHS = {m: i for i, m in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split(), 1)}
 _MONTHS.update({"mär": 3, "mai": 5, "okt": 10, "dez": 12})
@@ -60,8 +63,32 @@ def builtin_pdf_text(data: bytes) -> str:
     return re.sub(r"[ \t]+", " ", "\n".join(out))
 
 
-def pdf_text(path: Path, which: Callable[[str], str | None] = shutil.which, run: Callable[..., Any] = subprocess.run) -> str:
-    """The text of a PDF: pdftotext if installed, else pypdf if installed, else the built-in reader."""
+def unreadable(text: str) -> bool:
+    """True for a PDF without usable text: a scan, or a font the built-in reader cannot decode (many control characters)."""
+    solid = "".join(text.split())
+    junk = sum(1 for c in solid if not c.isprintable() or c == "\ufffd")
+    return sum(1 for c in solid if c.isalpha()) < MIN_LETTERS or junk > 0.2 * len(solid)
+
+
+def pdf_text(path: Path, which: Callable[[str], str | None] = shutil.which, run: Callable[..., Any] = subprocess.run,
+             scan: Callable[[Path], str] = ocr.scan_text) -> str:
+    """The text of a PDF: its own text layer, else (a scan) what the Windows OCR reads."""
+    return pdf_text_how(path, which, run, scan)[0]
+
+
+def pdf_text_how(path: Path, which: Callable[[str], str | None] = shutil.which, run: Callable[..., Any] = subprocess.run,
+                 scan: Callable[[Path], str] = ocr.scan_text) -> tuple[str, bool]:
+    """(text, True when it was read by OCR)."""
+    text = layer_text(path, which, run)
+    if unreadable(text):
+        seen = scan(path)
+        if not unreadable(seen):
+            return seen, True
+    return text, False
+
+
+def layer_text(path: Path, which: Callable[[str], str | None] = shutil.which, run: Callable[..., Any] = subprocess.run) -> str:
+    """The text layer of a PDF: pdftotext if installed, else pypdf if installed, else the built-in reader."""
     exe = which("pdftotext")
     if exe:
         try:
@@ -285,13 +312,13 @@ def sane(value: float, invested: float | None) -> bool:
 
 def read_file(path: Path, ask: Callable[[str, str], str] | None, invested: float | None = None) -> dict[str, Any] | None:
     """{date, value, how, paid_in?, series?} of one CSV or PDF file, or {'note': why not} / None."""
-    ext = path.suffix.lower()
+    ext, scanned = path.suffix.lower(), False
     try:
         if ext in (".csv", ".txt"):
             r = csv_extract(path.read_text(encoding="utf-8-sig", errors="replace"))
             text = ""
         elif ext == ".pdf":
-            text = pdf_text(path)
+            text, scanned = pdf_text_how(path)
             r = rule_extract(text, path.name)
             if r is None and ask is not None and len(text.strip()) > 80:
                 try:
@@ -306,6 +333,8 @@ def read_file(path: Path, ask: Callable[[str, str], str] | None, invested: float
         return {"note": f"could not read {path.name}: {e}"}
     if r is None:
         return None
+    if scanned:
+        r["ocr"] = True                     # shown next to the value: a number read from a picture can be wrong
     if r.get("date") is None:
         r["date"] = dt.date.fromtimestamp(path.stat().st_mtime).isoformat()
     if not sane(float(r["value"]), invested):
@@ -329,10 +358,10 @@ def read_folder(folder: str, ask: Callable[[str, str], str] | None = None, inves
         except OSError:
             continue
         key = f"{p.name}|{st.st_size}|{int(st.st_mtime)}|{int(invested or 0)}"
-        if cache is not None and key in cache:
+        if cache is not None and key in cache and (cache[key] is not None or p.suffix.lower() != ".pdf"):      # None for a PDF = read before OCR existed
             r = cache[key]
         else:
-            r = read_file(p, ask, invested)
+            r = read_file(p, ask, invested) or {}
             if cache is not None and (r is None or "note" not in r or "LM Studio" not in r["note"]):
                 cache[key] = r
         if r and "value" in r:

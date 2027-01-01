@@ -10,7 +10,7 @@ from __future__ import annotations
 import base64
 from typing import Any, Callable, TypeVar
 from typing import ParamSpec
-import contextlib, functools, json, shutil, sys, threading, time
+import contextlib, functools, html, json, shutil, sys, threading, time
 import datetime as dt
 from pathlib import Path
 import sqlite3
@@ -21,7 +21,7 @@ from ..analysis import advisor, ask, research
 from ..common import audit, config, folderbrowse, netlog, paths, progress, safenet
 from ..common.bootstrap import bootstrap
 from ..common.profile import load_profile
-from ..data.finance import catrules, groceries
+from ..data.finance import catrules, groceries, knuspr_mcp
 from ..data.ingest import company_info, db_queries, db_rules, db_schema, db_setup, exchanges, logo_fetch, logos_online, quotes, watchlist
 from . import auth, jobs, lifetime
 
@@ -59,11 +59,15 @@ STATE = ServerState()
 STATIC = {"/": "wealthview.html", "/wealthview.html": "wealthview.html", "/wf_logos.js": "wf_logos.js",
           "/wv.js": "wv.js", "/fund_holdings.js": "fund_holdings.js", "/layout.js": "layout.js", "/flowpop.js": "flowpop.js", "/catrules.js": "catrules.js", "/groceries.js": "groceries.js", "/insurance.js": "insurance.js", "/setup.js": "setup.js", "/hud-settings.js": "hud-settings.js", "/analytics.js": "analytics.js", "/insights.js": "insights.js", "/wv_demo.js": "wv_demo.js", "/wf_data.js": "wf_data.js", "/wv-intro.js": "wv-intro.js", "/version.js": "version.js", "/land-110m.json": "vendor/land-110m.json",
           "/vendor/fonts/IBMPlexMono-Regular.woff2": "vendor/fonts/IBMPlexMono-Regular.woff2",
-          "/vendor/fonts/IBMPlexMono-Bold.woff2": "vendor/fonts/IBMPlexMono-Bold.woff2", "/favicon.ico": "icons/wealthview.ico"}
+          "/vendor/fonts/IBMPlexMono-Bold.woff2": "vendor/fonts/IBMPlexMono-Bold.woff2",
+          "/vendor/fonts/SairaCondensed-SemiBold.woff2": "vendor/fonts/SairaCondensed-SemiBold.woff2",
+          "/vendor/fonts/Geist-Regular.woff2": "vendor/fonts/Geist-Regular.woff2",
+          "/vendor/fonts/Geist-SemiBold.woff2": "vendor/fonts/Geist-SemiBold.woff2", "/favicon.ico": "icons/wealthview.ico"}
 # Deny by default: every /api/ route needs a PIN session unless it is listed here, so a new route is protected without anyone
 # having to remember to lock it. Static files are public except the ones in LOCKED_PATHS (answered as an empty script).
 # The pairs are (HTTP method, path): a public path is public for that one method only.
-PUBLIC_API = frozenset({("GET", "/api/ping"), ("GET", "/api/hb"), ("POST", "/api/bye"), ("POST", "/api/unlock")})
+PUBLIC_API = frozenset({("GET", "/api/ping"), ("GET", "/api/hb"), ("POST", "/api/bye"), ("POST", "/api/unlock"),
+                        ("GET", knuspr_mcp.CALLBACK)})      # Knuspr sends the browser back here; only a sign-in started in this session is accepted (one-time state)
 LOCKED_PATHS = frozenset({"/wf_data.js"})
 # One route table per method: path -> (handler method name, audit event or None). GET handlers take no argument, POST handlers take the
 # JSON body; a handler answers a body (sent as 200) or a (code, body) pair. Reads of private data are noted in the audit log (event name only,
@@ -76,10 +80,10 @@ GET_ROUTES: dict[str, tuple[str, str | None]] = {
     "/api/ask/status": ("_api_ask_status", None), "/api/unusual_seen": ("_api_seen_get", "read_unusual_seen"),
     "/api/cat/overview": ("_api_cat_overview", "read_categories"), "/api/setup/state": ("_api_setup_state", "read_setup"),
     "/api/setup/browse": ("_api_setup_browse", "browse_folders"), "/api/setup/insurance": ("_api_setup_insurance", None),
-    "/api/groceries": ("_api_groceries", "read_groceries"), "/api/groceries/logos": ("_api_groc_logos", "read_groceries"), "/api/insurance/files": ("_api_ins_files", "read_insurance"), "/api/insurance/file": ("_api_ins_file", "read_insurance"), "/api/watch": ("_api_watch", None), "/api/refresh/progress": ("_api_refresh_progress", None), "/api/settings": ("_api_settings", None),
+    "/api/groceries": ("_api_groceries", "read_groceries"), "/api/groceries/logos": ("_api_groc_logos", "read_groceries"), knuspr_mcp.CALLBACK: ("_knuspr_callback", None), "/api/insurance/files": ("_api_ins_files", "read_insurance"), "/api/insurance/file": ("_api_ins_file", "read_insurance"), "/api/watch": ("_api_watch", None), "/api/refresh/progress": ("_api_refresh_progress", None), "/api/settings": ("_api_settings", None),
 }
 POST_ROUTES: dict[str, tuple[str, str | None]] = {
-    "/api/bye": ("_api_bye", None), "/api/unlock": ("_api_unlock", None), "/api/lock": ("_api_lock", None),
+    "/api/knuspr/connect": ("_api_knuspr_connect", "knuspr_connect"), "/api/knuspr/sync": ("_api_knuspr_sync", "knuspr_sync"), "/api/bye": ("_api_bye", None), "/api/unlock": ("_api_unlock", None), "/api/lock": ("_api_lock", None),
     "/api/refresh": ("_api_refresh", None), "/api/quick": ("_api_quick", None), "/api/unusual_seen": ("_api_unusual_seen", "unusual_seen_add"),
     "/api/ask": ("_api_ask", None), "/api/ask/start": ("_api_ask_start", None), "/api/cat/set": ("_api_cat_set", None), "/api/cat/delete": ("_api_cat_delete", None),
     "/api/setup/source": ("_api_setup_source", None), "/api/setup/asset": ("_api_setup_asset", None),
@@ -472,7 +476,31 @@ class RequestHandler(BaseHTTPRequestHandler):
         """Grocery orders (Knuspr) from the database tables groc_*, for the Groceries pop-up."""
         with open_data_db() as conn:
             groceries.import_pending(conn, paths.data_path("knuspr-import.json"))   # one-time carrier file: imported, then deleted
-            return groceries.overview(conn)
+            groceries.import_folder(conn, config.setting("knuspr_dir"))                     # Knuspr data exports (.xlsx): only orders not in the database yet
+            return {**groceries.overview(conn), "knuspr": knuspr_mcp.connected()}
+
+    @api_boundary()
+    def _api_knuspr_connect(self, body: dict[str, Any]) -> dict[str, Any]:
+        """Start the sign-in at Knuspr: the address of Knuspr's own login page."""
+        return {"url": knuspr_mcp.start(int(config.setting("port", 8780)))}
+
+    @api_boundary()
+    def _api_knuspr_sync(self, body: dict[str, Any]) -> dict[str, Any]:
+        """Fetch new orders from Knuspr (read only); the page asks for this after it has drawn what the database holds."""
+        with open_data_db() as conn:
+            return knuspr_mcp.sync(conn)
+
+    def _knuspr_callback(self) -> Any:
+        """Knuspr sends the browser back here after the login (public route: the one-time state proves it was started here)."""
+        q = self._query()
+        try:
+            knuspr_mcp.finish(param(q, "state", 200), param(q, "code", 4000))
+            audit.record("knuspr_connected")
+            text = "Knuspr is connected. Close this tab: WealthView now fetches your orders."
+        except Exception as exc:      # broad on purpose: HTTP boundary - the failure is shown in the tab
+            safenet.swallowed("server.knuspr_callback", exc)
+            text = str(exc) if isinstance(exc, knuspr_mcp.KnusprError) else "Something went wrong: press Connect Knuspr again."
+        return 200, f'<!doctype html><meta charset="utf-8"><title>WealthView</title><body style="font:18px sans-serif;background:#00101a;color:#9fe3ff;padding:3rem">{html.escape(text)}', MIME[".html"]
 
     @api_boundary()
     def _api_groc_logos(self) -> dict[str, Any]:

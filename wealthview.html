@@ -7,8 +7,11 @@
 <style>
 @font-face{font-family:'IBM Plex Mono';src:url(/vendor/fonts/IBMPlexMono-Regular.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:'IBM Plex Mono';src:url(/vendor/fonts/IBMPlexMono-Bold.woff2) format('woff2');font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:'Saira Condensed';src:url(/vendor/fonts/SairaCondensed-SemiBold.woff2) format('woff2');font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:'Geist';src:url(/vendor/fonts/Geist-Regular.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Geist';src:url(/vendor/fonts/Geist-SemiBold.woff2) format('woff2');font-weight:700;font-style:normal;font-display:swap}
 /* design system IronMan J.A.R.V.I.S.: hud tokens (same block in HealthView and WealthView) */
-:root{--hud-bg:#02060b;--hud-text:#7fdcff;--hud-cyan:#19d3ff;--hud-blue:#2b9bff;--hud-amber:#ff9a3d;--hud-green:#8fe6b8;--hud-red:#ff4d4d;--hud-panel:rgba(0,16,26,.85);--hud-lamp-off:#12303c;--hud-font:'IBM Plex Mono',Consolas,'Cascadia Mono',monospace}
+:root{--hud-bg:#02060b;--hud-text:#7fdcff;--hud-cyan:#19d3ff;--hud-blue:#2b9bff;--hud-amber:#ff9a3d;--hud-green:#8fe6b8;--hud-red:#ff4d4d;--hud-panel:rgba(0,16,26,.85);--hud-lamp-off:#12303c;--hud-font:'IBM Plex Mono',Consolas,'Cascadia Mono',monospace;--hud-title:'Saira Condensed',var(--hud-font);--hud-prose:'Geist','Segoe UI',system-ui,sans-serif}
 :root{--minfs:0px;--bg:var(--hud-bg);--c:#3cbeeb;--c2:var(--hud-cyan);--tx:var(--hud-text);--dim:rgba(127,220,255,.62);--or:var(--hud-amber);--gr:var(--hud-green);--rd:var(--hud-red);--bl:var(--hud-blue);--yl:#ffd24a;--pu:#b48cff;
  --RE:#2b9bff;--SE:#19d3ff;--PE:#ff9a3d;--CA:#8fe6b8;--CR:#ffd24a}
 *{box-sizing:border-box}
@@ -196,6 +199,7 @@ svg text{font-family:var(--hud-font)}
 .cc h5{margin:0;font-weight:400;font-size:1.08rem;color:#fff}
 .cc .chip{display:inline-block;font-size:max(var(--minfs,0px),0.624rem);letter-spacing:.1em;text-transform:uppercase;padding:.08rem .4rem;border:1px solid rgba(60,190,235,.45);color:var(--c2);margin:.15rem .3rem 0 0}
 .cc p{margin:0;font-size:0.816rem;line-height:1.45;color:#b9e8f7}
+.cc .hqs{font-size:max(var(--minfs,0px),0.72rem);color:var(--c2)}.wfg[data-mode=sm] .cc .hqs{display:none}
 .cc .ft{display:flex;justify-content:space-between;align-items:center;font-size:max(var(--minfs,0px),0.696rem);color:var(--dim)}
 .cc a.lk{border:1px solid rgba(255,154,61,.55);padding:.12rem .5rem;font-size:max(var(--minfs,0px),0.66rem);letter-spacing:.1em;text-transform:uppercase}
 
@@ -309,6 +313,7 @@ body.nochat #chat{display:none !important}
 .pp .verdict{font-size:1.3rem;letter-spacing:.1em}
 .pp .fac{display:grid;grid-template-columns:minmax(0,1fr) auto 5rem;gap:.5rem;align-items:center;font-size:max(var(--minfs,0px),.68rem);padding:.12rem 0;border-bottom:1px solid rgba(60,190,235,.08)}
 .pp .fac .bar{height:.3rem}
+.pp .fac2{display:grid;grid-template-columns:7rem minmax(0,1fr) 5rem;gap:.5rem;text-align:right;font-size:max(var(--minfs,0px),.68rem);padding:.12rem 0;border-bottom:1px solid rgba(60,190,235,.08)}.pp .fac2 span{text-align:left}
 .pp .news a{display:block;color:#cfe6ee;font-size:max(var(--minfs,0px),.76rem);line-height:1.35;text-decoration:none}
 .pp .news a:hover{color:var(--or)}
 .pp .news .it{padding:.35rem 0;border-bottom:1px solid rgba(60,190,235,.1)}
@@ -336,6 +341,13 @@ body.nochat #chat{display:none !important}
 /* v1.32: every button and badge in a box header / pop-up header has the same height */
 .bh button,.mh button,.bh .bd,.mh .bd,.bh .hmb,.mh .hmb{box-sizing:border-box;height:1.75rem;display:inline-flex;align-items:center;justify-content:center;padding-top:0;padding-bottom:0;line-height:1;font-size:max(var(--minfs,0px),.72rem);white-space:nowrap}
 .bh button,.mh button{padding-left:.7rem;padding-right:.7rem}
+/* fonts, one job each: Saira Condensed = titles, Geist = sentences to read, IBM Plex Mono = everything else (numbers, labels, tables) */
+#title h1,.bt,.modal .mh h3,.pp .hdr h2,.cc h5,#lock .lt{font-family:var(--hud-title);font-weight:600}
+.bt b{font-weight:600}
+.bt{font-size:max(var(--minfs,0px),1rem);letter-spacing:.08em}
+.modal .mh h3{font-size:1.4rem;letter-spacing:.08em}
+.cc p,.pp .news .it,.pp .note,.empty,#log .a,#log .q{font-family:var(--hud-prose)}
+.pp .news small{font-family:var(--hud-font)}
 /* phones (iPhone ~390 px): header wraps, ring text fits inside the ring, smaller letter gaps */
 @media (max-width:600px){
  #title{white-space:normal;max-width:100%}

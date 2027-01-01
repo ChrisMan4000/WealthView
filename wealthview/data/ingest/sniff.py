@@ -42,7 +42,8 @@ def _col(ref: str) -> int:
     return n - 1
 
 
-def _xlsx_rows(path: Path) -> list[list[str]]:
+def _xlsx_rows(path: Path, nr: int = 0) -> list[list[str]]:
+    """All rows of sheet number `nr` (0 = the first) as text; IndexError when the workbook has fewer sheets."""
     with zipfile.ZipFile(path) as z:
         if sum(i.file_size for i in z.infolist()) > 80_000_000:
             raise ValueError("workbook too large")
@@ -59,7 +60,7 @@ def _xlsx_rows(path: Path) -> list[list[str]]:
                 fid = x.get("numFmtId", "0")
                 if 14 <= int(fid) <= 17 or fid == "22" or re.search(r"y|d", re.sub(r'\[.*?\]|".*?"', "", own.get(fid, "")), re.I):
                     dates.add(i)
-        sheet = sorted(n for n in names if re.match(r"xl/worksheets/sheet\d+\.xml$", n))[0]
+        sheet = sorted(n for n in names if re.match(r"xl/worksheets/sheet\d+\.xml$", n))[nr]
         rows = []
         for row in xml(sheet).iter(NS + "row"):
             out: list[str] = []
@@ -186,8 +187,9 @@ def as_export(path: Path) -> tuple[str | None, Path]:
 def report_quarter(path: str | Path) -> tuple[int, int] | None:
     """(year, quarter) when the PDF is a fund investor report or presentation, judged by its text; else None."""
     from .fund_files import pdf_text
+    from .ocr import scan_text
     try:
-        text = " ".join(pdf_text(path)[:6000].split())
+        text = " ".join(pdf_text(path, scan=lambda p: scan_text(p, max_pages=2))[:6000].split())
     except Exception:       # an unreadable PDF is simply not a report
         return None
     m = re.search(r"Investor\s+(?:report|presentation|update)\W{0,5}Q([1-4])\W{0,3}(20\d\d)", text, re.I)

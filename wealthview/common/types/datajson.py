@@ -69,6 +69,7 @@ class ExampleFundCompany(TypedDict, total=False):
     fair_value: float
     look_through: float
     web: str
+    facts: dict[str, Any]      # stored public facts: hq, founded, employees, employees_src, management, round, page, as_of
 
 
 class _ExampleFundRequired(TypedDict):

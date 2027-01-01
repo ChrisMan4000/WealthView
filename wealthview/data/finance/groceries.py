@@ -1,9 +1,13 @@
 """Grocery orders (Knuspr) in the database: tables, one-time import from an export file, and the read for the Groceries pop-up.
 The export file is only a carrier: import it, then delete it. Nothing but the database keeps the data."""
 from __future__ import annotations
-import base64, json, sqlite3
+import base64, json, sqlite3, zipfile
+import datetime as dt
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
+from ...common import safenet
+from ..ingest import sniff
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS groc_orders(id INTEGER PRIMARY KEY, ts TEXT NOT NULL, total REAL, goods REAL, delivery REAL, tip REAL, deposit REAL, credits REAL, items INTEGER);
@@ -88,6 +92,126 @@ def import_pending(conn: sqlite3.Connection, path: str | Path) -> dict[str, int]
     counts = import_file(conn, f)
     f.unlink()
     return counts
+
+
+NO_ITEMS = 0        # product id of the one stand-in product for orders whose basket is not known (real Knuspr ids start at 1)
+
+
+def _folder_orders(folder: Path) -> dict[int, tuple[str, float, float, str]]:
+    """The "orders" sheet of every Knuspr data export (.xlsx) in `folder` as {order id: (time, total, delivery, delivery slot)}; newer files win."""
+    out: dict[int, tuple[str, float, float, str]] = {}
+    num = lambda s: float(s.replace(",", ".") or 0)
+    for f in sorted((p for p in folder.glob("*.xlsx") if not p.name.startswith("~$")), key=lambda p: p.stat().st_mtime):
+        try:
+            nr = 0
+            while "order_unique_id" not in (rows := sniff._xlsx_rows(f, nr) or [[]])[0]:
+                nr += 1
+            col = {name: i for i, name in enumerate(rows[0])}
+            for r in rows[1:]:
+                r += [""] * (len(col) - len(r))
+                day, _, clock = r[col["ordering_time"]].partition(" ")
+                ts = dt.datetime.strptime(f"{day} {clock or '12:00'}", "%d.%m.%Y %H:%M").isoformat()
+                out[int(r[col["order_unique_id"]].split("_")[0])] = (ts, num(r[col["total_price"]]), num(r[col["delivery_price"]]), r[col["delivery_time"]])
+        except (OSError, ValueError, KeyError, IndexError, zipfile.BadZipFile, ET.ParseError) as exc:
+            safenet.swallowed("groceries.folder", exc)      # not a Knuspr export, or locked right now: the next opening tries again
+    return out
+
+
+def import_folder(conn: sqlite3.Connection, folder: str | Path | None) -> int:
+    """Add the orders of the Knuspr data exports in `folder` (config.json -> knuspr_dir, only read) that the database does not have yet; returns how many.
+    Never twice: an order number already there is skipped, and so is a later add-on to an order, because the scraped total of the first order
+    already contains it (the export lists both with the same delivery slot). The export has no baskets: one stand-in row holds the amount."""
+    if not folder or not Path(folder).is_dir():
+        return 0
+    ensure(conn)
+    known = dict(conn.execute("SELECT id,total FROM groc_orders"))
+    found = _folder_orders(Path(folder))
+    extra: dict[str, float] = {}        # per delivery slot: what the known orders hold beyond their own total in the export
+    for i, (_, total, _, slot) in found.items():
+        if i in known:
+            extra[slot] = extra.get(slot, 0) + (known[i] or 0) - total
+    new = []
+    for i, (ts, total, delivery, slot) in sorted(found.items()):
+        if i in known:
+            continue
+        if total <= extra.get(slot, 0) + .005:
+            extra[slot] = extra.get(slot, 0) - total
+        else:
+            new.append((i, ts, total, round(total - delivery, 2), delivery))
+    if new:
+        with conn:
+            conn.execute("INSERT OR IGNORE INTO groc_products(id,name,img,cat,sub,size) VALUES(?,?,?,?,?,?)", (NO_ITEMS, "Ohne Artikelliste", "", OTHER, "", ""))
+            conn.executemany("INSERT INTO groc_orders VALUES(?,?,?,?,?,0,0,0,0)", new)
+            conn.executemany("INSERT INTO groc_items VALUES(?,?,1,?)", [(n[0], NO_ITEMS, n[3]) for n in new])
+    return len(new)
+
+
+# ------------------------------------------------------------------ orders straight from Knuspr (knuspr_mcp.py)
+def sync_from(conn: sqlite3.Connection) -> dt.date:
+    """The day to ask Knuspr from: a week before the newest order, or before the oldest recent order that still has no basket; no orders yet = everything."""
+    ensure(conn)
+    newest = conn.execute("SELECT max(ts) FROM groc_orders").fetchone()[0]
+    if not newest:
+        return dt.date(2015, 1, 1)
+    recent = (dt.date.fromisoformat(newest[:10]) - dt.timedelta(days=180)).isoformat()
+    bare = conn.execute("SELECT min(o.ts) FROM groc_orders o JOIN groc_items i ON i.order_id=o.id WHERE i.product_id=? AND o.ts>=?", (NO_ITEMS, recent)).fetchone()[0]
+    return dt.date.fromisoformat(min(newest, bare or newest)[:10]) - dt.timedelta(days=7)
+
+
+def _basket(order: dict[str, Any]) -> dict[int, tuple[float, float]]:
+    """{product id: (quantity, EUR)} of one Knuspr order."""
+    out: dict[int, tuple[float, float]] = {}
+    for it in order.get("items") or []:
+        if it.get("id"):
+            q, e = out.get(int(it["id"]), (0.0, 0.0))
+            out[int(it["id"])] = (q + float(it.get("quantity") or 0), round(e + float(it.get("totalPrice") or 0), 2))
+    return out
+
+
+def unknown_products(conn: sqlite3.Connection, orders: list[dict[str, Any]]) -> list[int]:
+    """Products to ask Knuspr a picture for: new ones, and up to 60 stored ones that have none yet."""
+    known = {r[0] for r in conn.execute("SELECT id FROM groc_products")}
+    bare = {r[0] for r in conn.execute("SELECT id FROM groc_products WHERE id>0 AND coalesce(img,'')='' ORDER BY id DESC LIMIT 60")}
+    return sorted(({p for o in orders for p in _basket(o)} - known) | bare)
+
+
+def add_pictures(conn: sqlite3.Connection, images: dict[int, str]) -> int:
+    """Store the picture path of products that have none; returns how many changed."""
+    with conn:
+        return sum(conn.execute("UPDATE groc_products SET img=? WHERE id=? AND coalesce(img,'')=''", (img, p)).rowcount for p, img in images.items())
+
+
+def import_orders(conn: sqlite3.Connection, orders: list[dict[str, Any]], images: dict[int, str]) -> dict[str, int]:
+    """Add Knuspr's own orders that are missing and fill in baskets that are missing; an order that already has its basket is never changed.
+    An add-on whose products all sit in an earlier order of the same delivery slot is part of that order and not counted again."""
+    ensure(conn)
+    known = {r[0] for r in conn.execute("SELECT id FROM groc_orders")}
+    bare = {r[0] for r in conn.execute("SELECT order_id FROM groc_items WHERE product_id=?", (NO_ITEMS,))}
+    slots: dict[str, list[dict[int, float]]] = {}
+    added = filled = 0
+    with conn:
+        for o in sorted(orders, key=lambda o: int(o["id"])):
+            oid, basket = int(o["id"]), _basket(o)
+            if oid in known and oid not in bare:        # scraped orders: their own basket counts (it holds the add-ons)
+                qty = {p: float(q or 0) for p, q in conn.execute("SELECT product_id,sum(qty) FROM groc_items WHERE order_id=? GROUP BY product_id", (oid,))}
+            else:
+                qty = {p: q for p, (q, _) in basket.items()}
+            slot = str((o.get("deliverySlot") or {}).get("timeRange") or oid)
+            part = any(all(m.get(p, 0) >= q for p, q in qty.items()) for m in slots.get(slot, []))
+            slots.setdefault(slot, []).append(qty)
+            if not basket or (oid in known and oid not in bare) or (oid not in known and part):
+                continue
+            pc = {k: float(v.get("amount") or 0) for k, v in (o.get("priceComposition") or {}).items() if isinstance(v, dict)}
+            goods = pc.get("goods", round(sum(e for _, e in basket.values()), 2))
+            fees = round(sum(pc.get(k, 0) for k in ("reusableBagsDeposit", "paymentFee", "packagingFee")), 2)
+            row = (str(o["orderTime"])[:19], float(o.get("totalPrice") or pc.get("total") or 0), goods, pc.get("delivery", 0), pc.get("courierTip", 0), fees, pc.get("creditsUsed", 0), len(basket))
+            conn.execute("DELETE FROM groc_items WHERE order_id=?", (oid,))
+            conn.execute("INSERT OR REPLACE INTO groc_orders(ts,total,goods,delivery,tip,deposit,credits,items,id) VALUES(?,?,?,?,?,?,?,?,?)", (*row, oid))
+            conn.executemany("INSERT INTO groc_items VALUES(?,?,?,?)", [(oid, p, q, e) for p, (q, e) in basket.items()])
+            conn.executemany("INSERT OR IGNORE INTO groc_products(id,name,img,cat,sub,size) VALUES(?,?,?,?,?,?)",
+                             [(int(i["id"]), i.get("name") or "?", images.get(int(i["id"]), ""), group_of(None, i.get("name")), "", i.get("textualAmount") or "") for i in o["items"] if i.get("id")])
+            added, filled = added + (oid not in known), filled + (oid in known)
+    return {"added": added, "filled": filled}
 
 
 def _from_bookings(conn: sqlite3.Connection) -> dict[str, Any]:

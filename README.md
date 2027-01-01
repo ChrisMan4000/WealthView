@@ -27,7 +27,7 @@ It is the sibling of [IronMan-JARVIS](https://github.com/ChrisMan4000/IronMan-JA
   <sub><a href="https://github.com/ChrisMan4000/WealthView/releases">all releases</a> &middot; SHA-256 below</sub>
 </p>
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-v1.44-0a84ff?style=flat-square">
+  <img alt="version" src="https://img.shields.io/badge/version-v1.46-0a84ff?style=flat-square">
   <img alt="license" src="https://img.shields.io/badge/license-MIT-brightgreen?style=flat-square">
   <img alt="platform" src="https://img.shields.io/badge/platform-Windows-0078d4?style=flat-square&logo=windows">
   <img alt="python" src="https://img.shields.io/badge/python-3.10%2B-3776ab?style=flat-square&logo=python&logoColor=white">
@@ -43,8 +43,8 @@ It is the sibling of [IronMan-JARVIS](https://github.com/ChrisMan4000/IronMan-JA
 
 | | |
 |---|---|
-| **[WealthView-Installer.exe](https://github.com/ChrisMan4000/WealthView/releases/latest/download/WealthView-Installer.exe)** | Windows setup wizard (Inno Setup), v1.44, about 3.0 MB |
-| SHA-256 | `644efce4dd7193789b34fadbacf25a755a5c122dd3149137b1434ca8611f1f78` |
+| **[WealthView-Installer.exe](https://github.com/ChrisMan4000/WealthView/releases/latest/download/WealthView-Installer.exe)** | Windows setup wizard (Inno Setup), v1.46, about 3.0 MB |
+| SHA-256 | `ce58f7883bbdf7ffdd17c22078c56aa3939a8e59494ef8bfbbb63b71a8713bf2` |
 
 The wizard checks your PC (Python 3.10+, optional LM Studio for the Ask box), asks which folders hold your bank exports, your residence (for the tax estimate) and a password (4 to 1024 characters), and adds a desktop shortcut. It appears in *Windows Settings > Apps*; uninstall can keep or delete your data. The public edition contains **no personal data**.
 
@@ -58,7 +58,7 @@ The wizard checks your PC (Python 3.10+, optional LM Studio for the Ask box), as
 - 🚀 **Private equity:** venture-fund capital account and company pop-ups, crowd investments valued at cost
 - 🪙 **Crypto:** Coinbase balances with FIFO cost basis (view-only API key)
 - 💸 **Cash flow:** categories you can fix with editable rules, Sankey pop-up, unusual-booking alerts
-- 🛒 **Groceries:** spending on online grocery orders by group, product and order frequency, with a product filter (shown when order data is in the database; the demo has invented orders)
+- 🛒 **Groceries:** spending on online grocery orders by group, product and order frequency, with a product filter and an optional direct link to Knuspr (sign-in on Knuspr's own page, read only; shown when order data is in the database; the demo has invented orders)
 - 🧮 **Portfolio analysis:** performance, risk, exposure, liquidity, tax (Germany), costs and income
 - 💬 **Ask your data:** questions answered by a free local model that writes read-only queries, run through [LM Studio](https://lmstudio.ai): download any of the latest open-source LLMs from Meta, Google, Microsoft, OpenAI, Alibaba or Mistral and use them at no cost
 - 🌐 **Network map:** every outbound connection WealthView itself makes, host and time only
@@ -114,7 +114,7 @@ The code was cleaned up with [desloppify](https://github.com/peteromallet/deslop
 
 - Runs on `127.0.0.1:8780` only and checks the `Host` header; nothing is reachable from other computers.
 - Your source folders (bank exports, PayPal, reports) are **only read, never changed**.
-- WealthView does make outbound calls (full list in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#10-outbound-connections-and-network-log)): market data (Yahoo Finance), headlines (Google News), company facts (Wikidata and company websites), inflation data (Eurostat), a server-location lookup (ip-api.com), web searches only when the Ask box asks for one, Coinbase if you add a view-only key, and **logo lookups that send merchant domains and coin symbols to icon services**. Set `"logo_lookup": false` in `config.json` to switch the logo lookups off. Only hosts and times are logged, never content.
+- WealthView does make outbound calls (full list in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#10-outbound-connections-and-network-log)): market data (Yahoo Finance), headlines (Google News), company facts (Wikidata and company websites), inflation data (Eurostat), a server-location lookup (ip-api.com), web searches only when the Ask box asks for one, Coinbase if you add a view-only key, Knuspr if you connect it, pypi.org once during setup (bank sync package), and **logo lookups that send merchant domains and coin symbols to icon services**. Set `"logo_lookup": false` in `config.json` to switch the logo lookups off. Only hosts and times are logged, never content.
 - Access is protected by a password stored as a salted PBKDF2 hash. The installer asks for 4 to 1024 characters; `python server.py --set-pin` accepts any non-empty password, so choose a strong one. It is a convenience lock: the local database `wealthview.db` is **not encrypted**.
 - No transactions are possible; WealthView cannot move money.
 - Tax estimates cover Germany only. Rule-based hints are not financial or tax advice.

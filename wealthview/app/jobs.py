@@ -6,7 +6,7 @@ from ..common import config, paths, safenet
 from ..data.ingest import db_import, db_schema
 
 QUICK_REFRESH_TIMEOUT_S = 120
-FULL_REFRESH_TIMEOUT_S = 240
+FULL_REFRESH_TIMEOUT_S = 600
 WATCH_BACKOFF_S = 600       # longest extra wait of the folder watcher (after a failed refresh, or a refresh that did not settle the folders)
 WATCH_STEP_S = 60           # first extra wait when the folders still look "changed" right after a good refresh; doubles each time
 
